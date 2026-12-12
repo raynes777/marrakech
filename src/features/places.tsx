@@ -207,8 +207,8 @@ function PlaceForm({ p, preset, close }: { p?: Place; preset?: Partial<Place>; c
     if (r.name) setField('name', r.name, !isNew);
     if (r.link) setField('link', r.link);
     if (r.coords) setField('coords', `${r.coords.lat}, ${r.coords.lng}`);
-    if (r.coords) setStatus({ msg: `Trovati ${r.name ? 'nome e ' : ''}coordinate.` });
-    else if (r.shortLink) setStatus({ msg: 'Il link breve non contiene le coordinate: Apri in Maps funziona, la distanza no. Se vuoi la distanza, apri il posto in Maps e copia il link completo.', warn: true });
+    if (r.coords) setStatus({ msg: r.name ? 'Trovati nome e coordinate.' : 'Trovate le coordinate.' });
+    else if (r.shortLink) setStatus({ msg: `${r.name ? 'Trovato il nome. ' : 'Scrivi il nome qui sotto. '}Il link si apre in Maps ma non contiene la posizione. Per “Vicino a me”: in Maps tieni premuto sul posto, copia le coordinate e incollale qui.` });
     else if (r.link || r.name) setStatus({ msg: 'Non ho trovato coordinate. Puoi salvarlo lo stesso o usare “Qui”.', warn: true });
     else setStatus({ msg: 'Non riconosco questo testo. Incolla il link condiviso da Google Maps.', warn: true });
   };
