@@ -35,11 +35,14 @@ export async function load() {
 }
 
 async function seed() {
-  const now = Date.now();
+  // Id fissi e updatedAt minimo: unendo un backup o un altro telefono non si creano doppioni,
+  // e una voce modificata dall'utente vince sempre su quella iniziale.
+  const t = 1;
+  const have = new Set(records.value.map((r) => r.id));
   const recs: AnyRecord[] = [
-    ...SEED_SOS.map((s, i): Sos => ({ id: uid(), kind: 'sos', createdAt: now, updatedAt: now, order: i, ...s })),
-    ...SEED_PACK.map((text, i): Pack => ({ id: uid(), kind: 'pack', createdAt: now, updatedAt: now, order: i, text, done: false }))
-  ];
+    ...SEED_SOS.map((s, i): Sos => ({ id: `seed-sos-${i}`, kind: 'sos', createdAt: t, updatedAt: t, order: i, ...s })),
+    ...SEED_PACK.map((text, i): Pack => ({ id: `seed-pack-${i}`, kind: 'pack', createdAt: t, updatedAt: t, order: i, text, done: false }))
+  ].filter((r) => !have.has(r.id));
   await DB.putMany(recs);
   records.value = [...records.value, ...recs];
   await saveSettings({ seeded: true });
