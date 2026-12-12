@@ -1,0 +1,117 @@
+// Modello dati. Compatibile con la v1: stesso database e stessi campi.
+export type Kind = 'place' | 'plan' | 'gift' | 'doc' | 'taxi' | 'sos' | 'pack';
+
+export interface Base {
+  id: string;
+  kind: Kind;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export type CatId = 'vedere' | 'mangiare' | 'shopping' | 'dormire' | 'altro';
+export const CATS: Record<CatId, { label: string; color: string }> = {
+  vedere: { label: 'Da vedere', color: 'var(--majorelle)' },
+  mangiare: { label: 'Mangiare e bere', color: 'var(--senape)' },
+  shopping: { label: 'Shopping', color: 'var(--melograno)' },
+  dormire: { label: 'Dormire', color: 'var(--zellige)' },
+  altro: { label: 'Altro', color: 'var(--grigio)' }
+};
+export const CAT_IDS = Object.keys(CATS) as CatId[];
+
+export interface Place extends Base {
+  kind: 'place';
+  name: string;
+  cat: CatId;
+  link?: string;
+  lat?: number | null;
+  lng?: number | null;
+  address?: string;
+  addressAr?: string;
+  notes?: string;
+  visited?: boolean;
+}
+
+export interface Plan extends Base {
+  kind: 'plan';
+  title: string;
+  date?: string; // YYYY-MM-DD, vuota = da organizzare
+  time?: string; // HH:MM
+  placeId?: string;
+  notes?: string;
+  done?: boolean;
+}
+
+export interface Gift extends Base {
+  kind: 'gift';
+  person: string;
+  item: string; // cosa (nel form il campo si chiama "what")
+  budget?: string;
+  asked?: string;
+  paid?: string;
+  notes?: string;
+  done?: boolean;
+}
+
+export type DocCat = 'volo' | 'hotel' | 'identita' | 'assicurazione' | 'attivita' | 'altro';
+export const DOC_CATS: Record<DocCat, string> = {
+  volo: 'Voli',
+  hotel: 'Hotel e riad',
+  identita: 'Documenti personali',
+  assicurazione: 'Assicurazione',
+  attivita: 'Attività',
+  altro: 'Altro'
+};
+
+export interface Doc extends Base {
+  kind: 'doc';
+  title: string;
+  cat: DocCat;
+  notes?: string;
+  fileName?: string;
+  fileType?: string;
+  size?: number;
+}
+
+export interface Taxi extends Base {
+  kind: 'taxi';
+  label: string;
+  name: string;
+  address?: string;
+  addressAr?: string;
+  phone?: string;
+  notes?: string; // indicazioni
+  link?: string;
+  primary?: boolean;
+}
+
+export interface Sos extends Base {
+  kind: 'sos';
+  label: string;
+  number: string;
+  notes?: string;
+  order?: number;
+}
+
+export interface Pack extends Base {
+  kind: 'pack';
+  text: string;
+  done?: boolean;
+  order?: number;
+}
+
+export type AnyRecord = Place | Plan | Gift | Doc | Taxi | Sos | Pack;
+
+export interface StoredFile {
+  name: string;
+  type: string;
+  buf: ArrayBuffer;
+}
+
+export interface Settings {
+  title: string;
+  start: string;
+  end: string;
+  rate: string; // dirham per 1 euro
+  seeded?: boolean;
+  persisted?: boolean;
+}
