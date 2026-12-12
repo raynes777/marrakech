@@ -74,6 +74,8 @@ h1, h2, h3, p { margin: 0; }
 }
 .appbar-trip { font-size: 13px; color: var(--grigio); letter-spacing: 0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .appbar-trip strong { color: var(--inchiostro); font-weight: 600; }
+.appbar-trip .d-short { display: none; }
+@media (max-width: 374px) { .appbar-trip .d-long { display: none; } .appbar-trip .d-short { display: inline; } }
 
 .page { padding: 4px calc(var(--pad) + var(--safe-r)) 0 calc(var(--pad) + var(--safe-l)); }
 .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 4px 0 16px; }
@@ -192,13 +194,13 @@ h1, h2, h3, p { margin: 0; }
 .row.is-muted .row-title, .row.is-muted .row-dist { color: var(--grigio); }
 .row-dist { font-family: var(--f-num); font-size: 26px; line-height: 1; white-space: nowrap; flex: none; padding-top: 2px; }
 .row-dist small { font-family: var(--f-ui); font-size: 13px; color: var(--grigio); margin-left: 2px; }
-.row-detail { padding: 0 0 16px 21px; display: flex; flex-direction: column; gap: 12px; }
+.row-detail { padding: 0 0 16px; display: flex; flex-direction: column; gap: 12px; }
 .row-notes { font-size: 15px; color: var(--inchiostro); white-space: pre-wrap; overflow-wrap: anywhere; }
 .row-ar { font-size: 20px; line-height: 1.6; }
-.actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 44px; gap: 8px; }
+.actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 48px; gap: 8px; }
 .act {
-  height: 44px; min-width: 0; border-radius: 10px; border: 1px solid var(--filetto-2); background: var(--carta); color: var(--inchiostro);
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; text-decoration: none; padding: 0 6px;
+  height: 58px; min-width: 0; border-radius: 12px; border: 1px solid var(--filetto-2); background: var(--carta); color: var(--inchiostro);
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 13px; line-height: 1.1; text-decoration: none; padding: 0 4px;
   transition: transform 140ms var(--ease-out);
 }
 .act:active { transform: scale(0.96); }
@@ -213,6 +215,7 @@ h1, h2, h3, p { margin: 0; }
 @keyframes reveal { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 
 /* ---------------- Stati vuoti ---------------- */
+.toolbar + .empty, .toolbar + .notice { margin-top: 16px; }
 .empty { border: 1px dashed var(--filetto-2); border-radius: var(--r-m); padding: 22px 18px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .empty h3 { font-family: var(--f-num); font-weight: 400; font-size: 24px; line-height: 1.15; }
 .empty p { color: var(--grigio); font-size: 15px; }

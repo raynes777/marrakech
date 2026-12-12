@@ -378,7 +378,7 @@ function ImportForm({ prefill, fromLink, close }: { prefill: string; fromLink: b
     const recs = items.map((it) => ({ ...it, kind: 'place' as const, cat: (it.cat || 'altro') as CatId, createdAt: now, updatedAt: it.updatedAt || now, visited: false } as Place));
     const { added, updated } = await merge(recs, (cur) => ({ visited: (cur as Place).visited }));
     close();
-    toast(added + updated === 0 ? 'Avevi già tutti questi posti, aggiornati.' : `Importati: ${added} nuovi, ${updated} aggiornati`);
+    toast(added + updated === 0 ? 'Avevi già tutti questi posti.' : `Importati: ${added} nuovi, ${updated} aggiornati`);
   };
 
   const code = extractCode(text);

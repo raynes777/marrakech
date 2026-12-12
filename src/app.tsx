@@ -45,7 +45,7 @@ export function App() {
     <>
       <div class="app">
         <header class="appbar">
-          <p class="appbar-trip"><strong>{s.title || 'Marrakech'}</strong>{dates ? ` · ${dates}` : ''}</p>
+          <p class="appbar-trip"><strong>{s.title || 'Marrakech'}</strong>{dates && <><span class="d-long"> · {dates}</span><span class="d-short"> · {fmtRange(s.start, s.end, true)}</span></>}</p>
           <button type="button" class="taxi-pill" onClick={openTaxiFromHeader}><Icon name="car" stroke={1.9} />Tassista</button>
         </header>
         {!online.value && (

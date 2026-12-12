@@ -11,10 +11,10 @@ export const fmtDayLong = (iso: string) => {
 };
 export const fmtWeekdayShort = (iso: string) => at(iso).toLocaleDateString('it-IT', { weekday: 'short' }).replace('.', '');
 export const fmtDayNum = (iso: string) => String(at(iso).getDate());
-export const fmtRange = (a: string, b: string) => {
+export const fmtRange = (a: string, b: string, short = false) => {
   if (!a || !b) return '';
   const da = at(a), db = at(b);
-  const m = (d: Date) => d.toLocaleDateString('it-IT', { month: 'long' });
+  const m = (d: Date) => d.toLocaleDateString('it-IT', { month: short ? 'short' : 'long' }).replace('.', '');
   return da.getMonth() === db.getMonth() ? `${da.getDate()}–${db.getDate()} ${m(db)}` : `${da.getDate()} ${m(da)} – ${db.getDate()} ${m(db)}`;
 };
 
@@ -36,6 +36,7 @@ export const fmtSize = (b: number) =>
   b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toLocaleString('it-IT', { maximumFractionDigits: 1 })} MB`;
 
 export function fmtDistance(m: number): { value: string; unit: string } {
+  if (m < 15) return { value: 'qui', unit: '' };
   if (m < 1000) return { value: String(Math.round(m / 10) * 10), unit: 'm' };
   return { value: (m / 1000).toLocaleString('it-IT', { maximumFractionDigits: m < 10000 ? 1 : 0 }), unit: 'km' };
 }
