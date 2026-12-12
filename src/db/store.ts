@@ -1,7 +1,7 @@
 import { computed, signal } from '@preact/signals';
 import { DB } from './db';
 import { mapsQueryUrl } from '../lib/maps';
-import { SEED_PACK, SEED_PLACES, SEED_SOS } from './seed';
+import { SEED_PACK, SEED_PLACES, SEED_RIAD, SEED_SOS } from './seed';
 import type { AnyRecord, Doc, Gift, Pack, Place, Plan, Settings, Sos, Taxi } from './types';
 
 export const uid = () =>
@@ -35,8 +35,8 @@ export async function load() {
   }
 }
 
-// 1: emergenze e bagagli. 2: posti noti.
-const SEED_V = 2;
+// 1: emergenze e bagagli. 2: posti noti. 3: il nostro riad (posto e scheda per il tassista).
+const SEED_V = 3;
 const seedLevel = () => settings.value.seedV ?? (settings.value.seeded ? 1 : 0);
 
 /** Aggiunge solo i gruppi di dati iniziali più nuovi di `from`: una voce cancellata non torna. */
@@ -56,7 +56,18 @@ async function seed(from = 0) {
   // Un posto che l'utente ha già salvato con lo stesso nome non viene aggiunto di nuovo.
   const norm = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
   const names = new Set(records.value.filter((r): r is Place => r.kind === 'place').map((p) => norm(p.name)));
-  const fresh = recs.filter((r) => !have.has(r.id) && !(r.kind === 'place' && r.id.startsWith('seed-place-') && names.has(norm(r.name))));
+  const taxiNames = new Set(records.value.filter((r): r is Taxi => r.kind === 'taxi').map((x) => norm(x.name)));
+  if (from < 3) {
+    const R = SEED_RIAD;
+    // Stesso id del link di import inviato prima: importarlo di nuovo aggiorna questa voce.
+    recs.push(
+      { id: 'riad-alice-terrace', kind: 'place', createdAt: t, updatedAt: t, name: R.name, cat: 'dormire', address: R.address, addressAr: R.addressAr, lat: R.lat, lng: R.lng, link: R.link, notes: R.placeNotes } as Place,
+      { id: 'seed-taxi-riad', kind: 'taxi', createdAt: t, updatedAt: t, label: 'Riad', name: R.name, address: R.address, addressAr: R.addressAr, phone: R.phone, notes: R.taxiNotes, link: R.link,
+        primary: !records.value.some((r) => r.kind === 'taxi' && (r as Taxi).primary) } as Taxi
+    );
+  }
+  const fresh = recs.filter((r) => !have.has(r.id) && !(r.kind === 'place' && names.has(norm(r.name)))
+    && !(r.kind === 'taxi' && taxiNames.has(norm(r.name))));
   await DB.putMany(fresh);
   records.value = [...records.value, ...fresh];
   await saveSettings({ seeded: true, seedV: SEED_V });

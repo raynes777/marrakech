@@ -53,3 +53,17 @@ export const SEED_PLACES: Array<{ slug: string; name: string; cat: 'vedere' | 'm
   { slug: 'ensemble-artisanal', name: 'Ensemble Artisanal', cat: 'shopping', lat: 31.6265, lng: -7.9978, address: 'Avenue Mohammed V', addressAr: 'المجمع الحرفي', notes: 'Prezzi fissi: utile per capire quanto vale un oggetto prima di contrattare nei souk.' },
   { slug: 'cafe-des-epices', name: 'Café des Épices', cat: 'mangiare', lat: 31.62964, lng: -7.98667, address: 'Rahba Lakdima, Médina', addressAr: 'الرحبة القديمة', notes: 'Terrazza sulla piazza delle spezie.' }
 ];
+
+// Il nostro riad. Dati da Instagram del riad e fonti locali in arabo (12 dicembre 2026):
+// civico e telefono vanno confermati con il riad.
+export const SEED_RIAD = {
+  name: 'Riad Alice Terrace & Spa',
+  address: '34 Derb Chtouka, Berrima, Kasbah, Marrakech',
+  addressAr: 'رياض أليس، 34 درب شتوكة، بريمة، القصبة، مراكش',
+  phone: '+212 6 10 14 03 13',
+  lat: 31.617335,
+  lng: -7.982847,
+  link: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('Riad Alice Terrace & Spa, Rue de Berrima, Marrakech'),
+  placeNotes: 'Telefono: +212 6 10 14 03 13 (da confermare con il riad). Riferimento per il taxi: Café Clock, nello stesso derb. Check-in 14:00–23:30, reception 24 ore.',
+  taxiNotes: 'Si vous ne trouvez pas le riad : Café Clock, Derb Chtouka. Appelez le riad, ils viennent nous chercher.'
+};
