@@ -148,7 +148,7 @@ export function TaxiCards() {
       </div>
       {!list.length ? (
         <div class="empty">
-          <h3>Aggiungi il tuo riad</h3>
+          <h2>Aggiungi il tuo riad</h2>
           <p>Copia l'indirizzo dalla prenotazione. Se non hai la versione in arabo, chiedila al riad su WhatsApp.</p>
           <button type="button" class="btn btn-primary" onClick={() => editTaxi()}>Crea la scheda</button>
         </div>

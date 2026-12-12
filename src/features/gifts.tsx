@@ -34,7 +34,7 @@ export function GiftsView() {
 
       {!all.length ? (
         <div class="empty">
-          <h3>Per chi porti qualcosa?</h3>
+          <h2>Per chi porti qualcosa?</h2>
           <p>Scrivi per chi, cosa e quanto vuoi spendere. Nei souk segni il prezzo chiesto e quello pagato.</p>
           <button type="button" class="btn btn-primary" onClick={() => editGift()}>Aggiungi un regalo</button>
         </div>

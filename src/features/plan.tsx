@@ -24,7 +24,7 @@ export function PlanView() {
       <>
         <div class="page-head"><div><h1 class="page-title">Programma</h1></div></div>
         <div class="empty">
-          <h3>Imposta le date del viaggio</h3>
+          <h2>Imposta le date del viaggio</h2>
           <p>Con partenza e ritorno l'app crea i giorni del viaggio, e ogni giorno ha le sue attività.</p>
           <button type="button" class="btn btn-primary" onClick={editTrip}>Imposta le date</button>
         </div>
@@ -92,7 +92,7 @@ export function PlanView() {
 function FreeDay({ day }: { day: string }) {
   return (
     <div class="free-day">
-      <div><h3>Giornata libera</h3><p>Niente in programma</p></div>
+      <div><h2>Giornata libera</h2><p>Niente in programma</p></div>
       <button type="button" class="btn btn-primary btn-small" onClick={() => editPlan(undefined, day)}>Aggiungi</button>
     </div>
   );

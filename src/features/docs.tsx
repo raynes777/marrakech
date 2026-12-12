@@ -26,7 +26,7 @@ export function DocsView() {
       </div>
       {!all.length ? (
         <div class="empty">
-          <h3>Carica il primo documento</h3>
+          <h2>Carica il primo documento</h2>
           <p>Biglietti aerei, prenotazione del riad, assicurazione, una foto del passaporto. Restano sul telefono e si aprono anche offline.</p>
           <button type="button" class="btn btn-primary" onClick={() => editDoc()}>Carica un documento</button>
         </div>

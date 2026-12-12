@@ -95,7 +95,7 @@ export function PlacesView() {
 
       {!all.length ? (
         <div class="empty">
-          <h3>Salva il primo posto</h3>
+          <h2>Salva il primo posto</h2>
           <p>In Google Maps tocca Condividi, copia il link e incollalo qui. Oppure salva il punto in cui ti trovi, anche senza rete.</p>
           <div class="notice-actions">
             <button type="button" class="btn btn-primary" onClick={() => editPlace()}><Icon name="plus" stroke={2} />Aggiungi un posto</button>
@@ -104,7 +104,7 @@ export function PlacesView() {
         </div>
       ) : !list.length ? (
         <div class="empty">
-          <h3>Nessun posto trovato</h3>
+          <h2>Nessun posto trovato</h2>
           <p>Prova con un'altra parola o togli il filtro.</p>
           <button type="button" class="btn btn-secondary" onClick={() => { query.value = ''; filter.value = 'all'; }}>Mostra tutti</button>
         </div>

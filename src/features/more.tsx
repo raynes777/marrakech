@@ -263,14 +263,16 @@ function DataPage() {
       </div>
 
       <h2 class="section-title">Spazio</h2>
-      <div class="kv"><span>Usato dall'app</span><span>{info?.usage != null ? fmtSize(info.usage) : '—'}</span></div>
+      <div class="kv"><span>Usato dall’app</span><span>{info?.usage != null ? fmtSize(info.usage) : '—'}</span></div>
       <div class="kv"><span>Protezione dei dati</span><span>{info ? (info.persisted ? 'Attiva' : 'Non attiva') : '—'}</span></div>
-      {info && !info.persisted && (
+      {info && !info.persisted && (<>
         <p class="field-hint" style={{ marginTop: 8 }}>
-          Senza protezione il browser può cancellare i dati se lo spazio finisce. Si attiva da sola dopo il primo documento; su iPhone serve installare l'app.{' '}
-          <button type="button" class="link-btn" style={{ minHeight: 0, display: 'inline' }} onClick={async () => { const ok = await requestPersist(); toast(ok ? 'Protezione attiva' : 'Il browser non l’ha concessa. Installa l’app e riprova.'); refresh(); }}>Attiva ora</button>
+          Senza protezione il browser può cancellare i dati se lo spazio finisce. Si attiva da sola dopo il primo documento; su iPhone serve installare l’app.
         </p>
-      )}
+        <p style={{ marginTop: 10 }}>
+          <button type="button" class="btn btn-secondary btn-small" onClick={async () => { const ok = await requestPersist(); toast(ok ? 'Protezione attiva' : 'Il browser non l’ha concessa. Installa l’app e riprova.'); refresh(); }}>Attiva ora</button>
+        </p>
+      </>)}
 
       <h2 class="section-title">Zona pericolosa</h2>
       <button type="button" class="btn btn-secondary btn-block" style={{ color: 'var(--melograno)' }} onClick={wipe}><Icon name="trash" />Cancella tutto</button>
