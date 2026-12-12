@@ -133,8 +133,8 @@ function DocForm({ d, close }: { d?: Doc; close: () => void }) {
         <input id="dc-title" name="title" class="input" required value={title} onInput={(e) => setTitle((e.target as HTMLInputElement).value)} placeholder="Volo di andata" autoComplete="off" />
       </Field>
       <Field label="Tipo" id="dc-cat">
-        <select id="dc-cat" name="cat" class="select" defaultValue={d?.cat || 'volo'}>
-          {CAT_ORDER.map((c) => <option key={c} value={c}>{DOC_CATS[c]}</option>)}
+        <select id="dc-cat" name="cat" class="select">
+          {CAT_ORDER.map((c) => <option key={c} value={c} selected={c === (d?.cat || 'volo')}>{DOC_CATS[c]}</option>)}
         </select>
       </Field>
       <Field label="Note" id="dc-notes">

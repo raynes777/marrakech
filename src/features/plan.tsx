@@ -166,10 +166,10 @@ export function editPlan(p?: Plan, day?: string) {
         <div class="grid2" style={{ marginTop: 16 }}>
           <Field label="Giorno" id="pl-date">
             {days.length ? (
-              <select id="pl-date" name="date" class="select" defaultValue={date}>
-                <option value="">Da organizzare</option>
-                {days.map((d, i) => <option key={d} value={d}>Giorno {i + 1} · {fmtDayLong(d)}</option>)}
-                {date && !days.includes(date) && <option value={date}>{fmtDayLong(date)}</option>}
+              <select id="pl-date" name="date" class="select">
+                <option value="" selected={!date}>Da organizzare</option>
+                {days.map((d, i) => <option key={d} value={d} selected={d === date}>Giorno {i + 1} · {fmtDayLong(d)}</option>)}
+                {date && !days.includes(date) && <option value={date} selected>{fmtDayLong(date)}</option>}
               </select>
             ) : (
               <input id="pl-date" name="date" class="input" type="date" defaultValue={date} />
@@ -180,9 +180,9 @@ export function editPlan(p?: Plan, day?: string) {
           </Field>
         </div>
         <Field label="Posto" id="pl-place" hint={sortedPlaces.length ? 'Con un posto collegato puoi aprirlo in Maps dal programma.' : 'Salva prima il posto in Posti per collegarlo qui.'}>
-          <select id="pl-place" name="placeId" class="select" defaultValue={p?.placeId || ''} disabled={!sortedPlaces.length}>
-            <option value="">Nessuno</option>
-            {sortedPlaces.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+          <select id="pl-place" name="placeId" class="select" disabled={!sortedPlaces.length}>
+            <option value="" selected={!p?.placeId}>Nessuno</option>
+            {sortedPlaces.map((x) => <option key={x.id} value={x.id} selected={x.id === p?.placeId}>{x.name}</option>)}
           </select>
         </Field>
         <Field label="Note" id="pl-notes">
