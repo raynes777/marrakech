@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { packList, remove, save, saveSettings, settings, sosList, taxis, uid, wipeAll } from '../db/store';
 import { SOS_VERIFIED_ON } from '../db/seed';
 import type { Pack, Sos } from '../db/types';
@@ -29,12 +29,12 @@ function MoreMenu() {
   const s = settings.value;
   const packDone = packList.value.filter((p) => p.done).length;
   const items: Array<{ icon: string; label: string; hint: string; on: () => void }> = [
-    { icon: 'trip', label: 'Viaggio', hint: s.start && s.end ? `${s.title} Â· ${fmtRange(s.start, s.end)}${num(s.rate) ? ` Â· 1 â‚¬ = ${s.rate} DH` : ''}` : 'Imposta date e cambio', on: editTrip },
-    { icon: 'car', label: 'Schede per il tassista', hint: taxis.value.length ? `${taxis.value.length} ${taxis.value.length === 1 ? 'scheda' : 'schede'}` : 'Aggiungi lâ€™indirizzo del riad', on: () => go('more', 'taxi') },
+    { icon: 'trip', label: 'Viaggio', hint: s.start && s.end ? `${s.title} · ${fmtRange(s.start, s.end)}${num(s.rate) ? ` · 1 € = ${s.rate} DH` : ''}` : 'Imposta date e cambio', on: editTrip },
+    { icon: 'car', label: 'Schede per il tassista', hint: taxis.value.length ? `${taxis.value.length} ${taxis.value.length === 1 ? 'scheda' : 'schede'}` : 'Aggiungi l’indirizzo del riad', on: () => go('more', 'taxi') },
     { icon: 'sos', label: 'Emergenze', hint: 'Numeri utili con chiamata diretta', on: () => go('more', 'sos') },
     { icon: 'bag', label: 'Bagagli', hint: `${packDone} di ${packList.value.length} pronti`, on: () => go('more', 'pack') },
     { icon: 'save', label: 'Backup e dati', hint: 'Salva, ripristina, spazio usato', on: () => go('more', 'data') },
-    { icon: 'import', label: 'Installa sul telefono', hint: isStandalone() ? 'App giÃ  installata' : 'Usala come unâ€™app, anche offline', on: () => go('more', 'install') }
+    { icon: 'import', label: 'Installa sul telefono', hint: isStandalone() ? 'App già installata' : 'Usala come un’app, anche offline', on: () => go('more', 'install') }
   ];
   return (
     <>
@@ -71,7 +71,7 @@ export function editTrip() {
         onSubmit={async (form) => {
           const f = readForm(form);
           const start = f.str('start'), end = f.str('end');
-          if (start && end && end < start) { toast('Il ritorno Ã¨ prima della partenza. Controlla le date.'); return; }
+          if (start && end && end < start) { toast('Il ritorno è prima della partenza. Controlla le date.'); return; }
           const rate = f.str('rate');
           if (rate && !(num(rate)! > 0)) { toast('Il cambio deve essere un numero, per esempio 10,8.'); return; }
           await saveSettings({ title: f.str('title') || 'Marrakech', start, end, rate });
@@ -131,7 +131,7 @@ function editSos(s?: Sos) {
         submit="Salva"
         extra={!isNew && (
           <button type="button" class="icon-btn is-outline" aria-label="Elimina il numero" onClick={async () => {
-            if (await confirmSheet({ title: 'Eliminare il numero?', body: <p>â€œ{s!.label}â€ sparirÃ  dalla lista.</p>, confirm: 'Elimina', danger: true })) {
+            if (await confirmSheet({ title: 'Eliminare il numero?', body: <p>“{s!.label}” sparirà dalla lista.</p>, confirm: 'Elimina', danger: true })) {
               await remove(s!.id); close(); toast('Numero eliminato');
             }
           }}><Icon name="trash" /></button>
@@ -145,8 +145,8 @@ function editSos(s?: Sos) {
         }}
       >
         <Field label="Nome" id="sos-label"><input id="sos-label" name="label" class="input" required defaultValue={s?.label || ''} placeholder="Assicurazione di viaggio" autoComplete="off" /></Field>
-        <Field label="Numero" id="sos-num"><input id="sos-num" name="number" class="input" type="tel" inputMode="tel" defaultValue={s?.number || ''} placeholder="+39â€¦" data-autofocus /></Field>
-        <Field label="Note" id="sos-notes"><textarea id="sos-notes" name="notes" class="textarea" rows={2} defaultValue={s?.notes || ''} placeholder="Numero di polizza, orariâ€¦" /></Field>
+        <Field label="Numero" id="sos-num"><input id="sos-num" name="number" class="input" type="tel" inputMode="tel" defaultValue={s?.number || ''} placeholder="+39…" data-autofocus /></Field>
+        <Field label="Note" id="sos-notes"><textarea id="sos-notes" name="notes" class="textarea" rows={2} defaultValue={s?.notes || ''} placeholder="Numero di polizza, orari…" /></Field>
       </SheetForm>
     )
   });
@@ -186,7 +186,7 @@ function PackPage() {
               <span class="check-box" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></span>
               <span>{p.text}</span>
             </label>
-            <button type="button" class="icon-btn" aria-label={`Togli â€œ${p.text}â€`} onClick={() => remove(p.id)}><Icon name="close" size={18} /></button>
+            <button type="button" class="icon-btn" aria-label={`Togli “${p.text}”`} onClick={() => remove(p.id)}><Icon name="close" size={18} /></button>
           </div>
         ))}
       </div>
@@ -225,7 +225,7 @@ function DataPage() {
       const when = new Date(data.exportedAt).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
       const ok = await confirmSheet({
         title: 'Ripristinare il backup?',
-        body: <><p>Backup del {when}: {data.records.length} voci e {Object.keys(data.files || {}).length} documenti.</p><p>I dati si uniscono a quelli attuali: per ogni voce resta la versione piÃ¹ recente.</p></>,
+        body: <><p>Backup del {when}: {data.records.length} voci e {Object.keys(data.files || {}).length} documenti.</p><p>I dati si uniscono a quelli attuali: per ogni voce resta la versione più recente.</p></>,
         confirm: 'Ripristina'
       });
       if (!ok) return;
@@ -241,7 +241,7 @@ function DataPage() {
   const wipe = async () => {
     const ok = await confirmSheet({
       title: 'Cancellare tutto?',
-      body: <><p>Posti, programma, regali, documenti e schede spariranno da questo telefono. Non si puÃ² annullare.</p><p>Se vuoi tenerli, fai prima un backup.</p></>,
+      body: <><p>Posti, programma, regali, documenti e schede spariranno da questo telefono. Non si può annullare.</p><p>Se vuoi tenerli, fai prima un backup.</p></>,
       confirm: 'Cancella tutto',
       danger: true
     });
@@ -255,20 +255,20 @@ function DataPage() {
     <>
       <BackLink />
       <div class="page-head"><div><h1 class="page-title">Backup e dati</h1></div></div>
-      <p class="prose">I dati stanno solo su questo telefono. Il backup Ã¨ un unico file con tutto, documenti compresi: salvalo su Drive, iCloud o mandalo a te stesso.</p>
+      <p class="prose">I dati stanno solo su questo telefono. Il backup è un unico file con tutto, documenti compresi: salvalo su Drive, iCloud o mandalo a te stesso.</p>
       <div class="sheet-actions" style={{ flexDirection: 'column', marginTop: 16 }}>
-        <button type="button" class="btn btn-primary btn-block" onClick={doBackup} disabled={!!busy}><Icon name="download" />{busy === 'backup' ? 'Preparo il backupâ€¦' : 'Salva un backup'}</button>
-        <button type="button" class="btn btn-secondary btn-block" onClick={() => fileRef.current?.click()} disabled={!!busy}><Icon name="restore" />{busy === 'restore' ? 'Ripristinoâ€¦' : 'Ripristina da un backup'}</button>
+        <button type="button" class="btn btn-primary btn-block" onClick={doBackup} disabled={!!busy}><Icon name="download" />{busy === 'backup' ? 'Preparo il backup…' : 'Salva un backup'}</button>
+        <button type="button" class="btn btn-secondary btn-block" onClick={() => fileRef.current?.click()} disabled={!!busy}><Icon name="restore" />{busy === 'restore' ? 'Ripristino…' : 'Ripristina da un backup'}</button>
         <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) doRestore(f); }} />
       </div>
 
       <h2 class="section-title">Spazio</h2>
-      <div class="kv"><span>Usato dall'app</span><span>{info?.usage != null ? fmtSize(info.usage) : 'â€”'}</span></div>
-      <div class="kv"><span>Protezione dei dati</span><span>{info ? (info.persisted ? 'Attiva' : 'Non attiva') : 'â€”'}</span></div>
+      <div class="kv"><span>Usato dall'app</span><span>{info?.usage != null ? fmtSize(info.usage) : '—'}</span></div>
+      <div class="kv"><span>Protezione dei dati</span><span>{info ? (info.persisted ? 'Attiva' : 'Non attiva') : '—'}</span></div>
       {info && !info.persisted && (
         <p class="field-hint" style={{ marginTop: 8 }}>
-          Senza protezione il browser puÃ² cancellare i dati se lo spazio finisce. Si attiva da sola dopo il primo documento; su iPhone serve installare l'app.{' '}
-          <button type="button" class="link-btn" style={{ minHeight: 0, display: 'inline' }} onClick={async () => { const ok = await requestPersist(); toast(ok ? 'Protezione attiva' : 'Il browser non lâ€™ha concessa. Installa lâ€™app e riprova.'); refresh(); }}>Attiva ora</button>
+          Senza protezione il browser può cancellare i dati se lo spazio finisce. Si attiva da sola dopo il primo documento; su iPhone serve installare l'app.{' '}
+          <button type="button" class="link-btn" style={{ minHeight: 0, display: 'inline' }} onClick={async () => { const ok = await requestPersist(); toast(ok ? 'Protezione attiva' : 'Il browser non l’ha concessa. Installa l’app e riprova.'); refresh(); }}>Attiva ora</button>
         </p>
       )}
 
@@ -286,7 +286,7 @@ function InstallPage() {
   return (
     <>
       <BackLink />
-      <div class="page-head"><div><h1 class="page-title">Installa</h1><p class="page-sub">{standalone ? 'Stai giÃ  usando lâ€™app installata' : 'Si apre dalla schermata Home, anche offline'}</p></div></div>
+      <div class="page-head"><div><h1 class="page-title">Installa</h1><p class="page-sub">{standalone ? 'Stai già usando l’app installata' : 'Si apre dalla schermata Home, anche offline'}</p></div></div>
       {installEvent.value && (
         <button type="button" class="btn btn-primary btn-block" style={{ marginBottom: 18 }} onClick={promptInstall}><Icon name="import" />Installa l'app</button>
       )}
@@ -295,7 +295,7 @@ function InstallPage() {
         <ol>
           <li>Apri questa pagina in Safari.</li>
           <li>Tocca Condividi, il quadrato con la freccia in su.</li>
-          <li>Scegli â€œAggiungi alla schermata Homeâ€, poi Aggiungi.</li>
+          <li>Scegli “Aggiungi alla schermata Home”, poi Aggiungi.</li>
         </ol>
         <p>I dati di Safari e quelli dell'app installata sono separati: dopo l'installazione aggiungi i dati dall'app, oppure passali con un backup.</p>
       </div>
@@ -303,12 +303,12 @@ function InstallPage() {
       <div class="prose">
         <ol>
           <li>Apri questa pagina in Chrome.</li>
-          <li>Tocca il menu â‹® in alto a destra.</li>
-          <li>Scegli â€œInstalla appâ€ o â€œAggiungi a schermata Homeâ€.</li>
+          <li>Tocca il menu ⋮ in alto a destra.</li>
+          <li>Scegli “Installa app” o “Aggiungi a schermata Home”.</li>
         </ol>
       </div>
       <h2 class="section-title">Offline</h2>
-      <p class="prose">Dopo la prima apertura con la rete l'app funziona anche in modalitÃ  aereo: posti, programma, documenti e scheda del tassista. Servono la rete solo Maps e le telefonate.</p>
+      <p class="prose">Dopo la prima apertura con la rete l'app funziona anche in modalità aereo: posti, programma, documenti e scheda del tassista. Servono la rete solo Maps e le telefonate.</p>
       {isIOS && !standalone && <p class="fine">Stai usando Safari: ricordati che i dati inseriti qui non passano all'app installata.</p>}
     </>
   );

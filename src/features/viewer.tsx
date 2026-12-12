@@ -139,10 +139,10 @@ function Viewer({ doc, close, onEdit }: { doc: Doc; close: () => void; onEdit?: 
       </div>
       <div class="viewer-stage" ref={stageRef}>
         <div class="viewer-content" ref={contentRef}>
-          {file === undefined && <p class="viewer-msg">Apro il documentoâ€¦</p>}
+          {file === undefined && <p class="viewer-msg">Apro il documento…</p>}
           {file === null && (
             <div class="viewer-msg">
-              <p>Il file non Ã¨ su questo telefono. Se l'hai ricevuto con un backup, ripristinalo da Altro, Backup.</p>
+              <p>Il file non è su questo telefono. Se l'hai ricevuto con un backup, ripristinalo da Altro, Backup.</p>
             </div>
           )}
           {error && <div class="viewer-msg"><p>{error}</p><button type="button" class="btn btn-taxi" onClick={share}>Condividi o salva</button></div>}
@@ -224,7 +224,7 @@ function PdfPages({ file, zoom, stageRef, onError }: { file: StoredFile; zoom: n
         setPdf(doc);
       } catch (e) {
         const msg = (e as Error)?.name === 'PasswordException'
-          ? 'Il PDF Ã¨ protetto da password e non si apre qui. Condividilo con un\'app che chiede la password.'
+          ? 'Il PDF è protetto da password e non si apre qui. Condividilo con un\'app che chiede la password.'
           : 'Non riesco ad aprire questo PDF. Prova a condividerlo con un\'altra app.';
         if (!cancelled) onError(msg);
       }
@@ -232,7 +232,7 @@ function PdfPages({ file, zoom, stageRef, onError }: { file: StoredFile; zoom: n
     return () => { cancelled = true; void doc; loading?.destroy(); };
   }, [file]);
 
-  if (!pdf) return <p class="viewer-msg">Apro il PDFâ€¦</p>;
+  if (!pdf) return <p class="viewer-msg">Apro il PDF…</p>;
   return (
     <>
       {sizes.map((s, i) => <PdfPage key={i} pdf={pdf} n={i + 1} cssWidth={Math.round(width * zoom)} ratio={s.h / s.w} baseWidth={s.w} />)}
