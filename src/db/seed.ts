@@ -55,7 +55,8 @@ export const SEED_PLACES: Array<{ slug: string; name: string; cat: 'vedere' | 'm
 ];
 
 // Il nostro riad. Dati da Instagram del riad e fonti locali in arabo (12 dicembre 2026):
-// civico e telefono vanno confermati con il riad.
+// civico, via e telefono vanno confermati con il riad. Nessun punto di riferimento: il Café Clock
+// (224 Derb Chtouka) è nella parte ovest della Kasbah, circa 500 m dalle coordinate del riad.
 export const SEED_RIAD = {
   name: 'Riad Alice Terrace & Spa',
   address: '34 Derb Chtouka, Berrima, Kasbah, Marrakech',
@@ -64,6 +65,6 @@ export const SEED_RIAD = {
   lat: 31.617335,
   lng: -7.982847,
   link: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('Riad Alice Terrace & Spa, Rue de Berrima, Marrakech'),
-  placeNotes: 'Telefono: +212 6 10 14 03 13 (da confermare con il riad). Riferimento per il taxi: Café Clock, nello stesso derb. Check-in 14:00–23:30, reception 24 ore.',
-  taxiNotes: 'Si vous ne trouvez pas le riad : Café Clock, Derb Chtouka. Appelez le riad, ils viennent nous chercher.'
+  placeNotes: 'Indirizzo e telefono da confermare con il riad: chiedi anche dove farvi lasciare dal taxi. Check-in 14:00–23:30, reception 24 ore.',
+  taxiNotes: 'Appelez le riad, s\'il vous plaît : ils vous indiqueront où nous déposer.'
 };

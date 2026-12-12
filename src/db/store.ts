@@ -36,7 +36,8 @@ export async function load() {
 }
 
 // 1: emergenze e bagagli. 2: posti noti. 3: il nostro riad (posto e scheda per il tassista).
-const SEED_V = 3;
+// 4: note del riad corrette (tolto il riferimento al Café Clock).
+const SEED_V = 4;
 const seedLevel = () => settings.value.seedV ?? (settings.value.seeded ? 1 : 0);
 
 /** Aggiunge solo i gruppi di dati iniziali più nuovi di `from`: una voce cancellata non torna. */
@@ -66,10 +67,20 @@ async function seed(from = 0) {
         primary: !records.value.some((r) => r.kind === 'taxi' && (r as Taxi).primary) } as Taxi
     );
   }
+  // Correzioni alle voci iniziali già presenti, solo se l'utente non le ha mai modificate (updatedAt 1).
+  const fixes: AnyRecord[] = [];
+  if (from >= 3 && from < 4) {
+    for (const r of records.value) {
+      if (r.updatedAt !== 1) continue;
+      if (r.id === 'riad-alice-terrace') fixes.push({ ...r, notes: SEED_RIAD.placeNotes } as Place);
+      if (r.id === 'seed-taxi-riad') fixes.push({ ...r, notes: SEED_RIAD.taxiNotes } as Taxi);
+    }
+  }
   const fresh = recs.filter((r) => !have.has(r.id) && !(r.kind === 'place' && names.has(norm(r.name)))
     && !(r.kind === 'taxi' && taxiNames.has(norm(r.name))));
-  await DB.putMany(fresh);
-  records.value = [...records.value, ...fresh];
+  await DB.putMany([...fresh, ...fixes]);
+  const fixed = new Map(fixes.map((r) => [r.id, r]));
+  records.value = [...records.value.map((r) => fixed.get(r.id) || r), ...fresh];
   await saveSettings({ seeded: true, seedV: SEED_V });
 }
 
