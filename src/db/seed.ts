@@ -33,3 +33,23 @@ export const SEED_PACK: string[] = [
   'Borsa ripiegabile per gli acquisti',
   'Spazio libero in valigia per i souvenir'
 ];
+
+// Posti noti della medina e dintorni. Le coordinate sono indicative (servono per "Vicino a me");
+// il tasto Maps cerca il posto per nome, quindi porta sempre al punto giusto.
+// Il nome in arabo va nel campo per il tassista.
+export const SEED_PLACES: Array<{ slug: string; name: string; cat: 'vedere' | 'mangiare' | 'shopping'; lat: number; lng: number; address?: string; addressAr: string; notes?: string }> = [
+  { slug: 'jemaa-el-fna', name: 'Piazza Jemaa el-Fna', cat: 'vedere', lat: 31.62584, lng: -7.98916, address: 'Médina', addressAr: 'ساحة جامع الفنا', notes: 'Dal tramonto si riempie di bancarelle di cibo e musicisti.' },
+  { slug: 'koutoubia', name: 'Moschea Koutoubia', cat: 'vedere', lat: 31.62376, lng: -7.99355, address: 'Médina', addressAr: 'جامع الكتبية', notes: 'I non musulmani non possono entrare: si vede da fuori e dai giardini accanto.' },
+  { slug: 'majorelle', name: 'Jardin Majorelle', cat: 'vedere', lat: 31.64147, lng: -8.00291, address: 'Rue Yves Saint Laurent, Guéliz', addressAr: 'حديقة ماجوريل', notes: 'Compra il biglietto online prima di andare.' },
+  { slug: 'museo-ysl', name: 'Museo Yves Saint Laurent', cat: 'vedere', lat: 31.64166, lng: -8.00365, address: 'Rue Yves Saint Laurent, Guéliz', addressAr: 'متحف إيف سان لوران', notes: 'Accanto al Jardin Majorelle.' },
+  { slug: 'bahia', name: 'Palazzo della Bahia', cat: 'vedere', lat: 31.62165, lng: -7.98307, address: 'Rue Riad Zitoun el Jdid, Médina', addressAr: 'قصر الباهية' },
+  { slug: 'el-badi', name: 'Palazzo El Badi', cat: 'vedere', lat: 31.61847, lng: -7.98587, address: 'Kasbah', addressAr: 'قصر البديع' },
+  { slug: 'tombe-saadiane', name: 'Tombe saadiane', cat: 'vedere', lat: 31.61716, lng: -7.98868, address: 'Kasbah', addressAr: 'قبور السعديين', notes: 'Vai presto: per la sala principale si fa la fila.' },
+  { slug: 'ben-youssef', name: 'Medersa Ben Youssef', cat: 'vedere', lat: 31.63176, lng: -7.98626, address: 'Médina', addressAr: 'مدرسة ابن يوسف' },
+  { slug: 'jardin-secret', name: 'Le Jardin Secret', cat: 'vedere', lat: 31.63047, lng: -7.98938, address: 'Rue Mouassine, Médina', addressAr: 'الحديقة السرية' },
+  { slug: 'menara', name: 'Giardini della Menara', cat: 'vedere', lat: 31.61365, lng: -8.02152, addressAr: 'حدائق المنارة', notes: 'Fuori dalla medina: serve un taxi.' },
+  { slug: 'souk-semmarine', name: 'Souk Semmarine', cat: 'shopping', lat: 31.62855, lng: -7.98778, address: 'Médina, a nord di Jemaa el-Fna', addressAr: 'سوق السمارين', notes: 'La via principale dei souk.' },
+  { slug: 'souk-tintori', name: 'Souk dei tintori', cat: 'shopping', lat: 31.6302, lng: -7.9894, address: 'Médina', addressAr: 'سوق الصباغين' },
+  { slug: 'ensemble-artisanal', name: 'Ensemble Artisanal', cat: 'shopping', lat: 31.6265, lng: -7.9978, address: 'Avenue Mohammed V', addressAr: 'المجمع الحرفي', notes: 'Prezzi fissi: utile per capire quanto vale un oggetto prima di contrattare nei souk.' },
+  { slug: 'cafe-des-epices', name: 'Café des Épices', cat: 'mangiare', lat: 31.62964, lng: -7.98667, address: 'Rahba Lakdima, Médina', addressAr: 'الرحبة القديمة', notes: 'Terrazza sulla piazza delle spezie.' }
+];

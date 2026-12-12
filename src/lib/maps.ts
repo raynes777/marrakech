@@ -66,7 +66,9 @@ export function placeMapsUrl(p: { link?: string; lat?: number | null; lng?: numb
   return mapsQueryUrl(q);
 }
 
-export function walkUrl(p: { lat?: number | null; lng?: number | null; name?: string; address?: string }) {
-  const dest = p.lat != null && p.lng != null ? `${p.lat},${p.lng}` : encodeURIComponent([p.name, p.address, 'Marrakech'].filter(Boolean).join(', '));
+export function walkUrl(p: { link?: string; lat?: number | null; lng?: number | null; name?: string; address?: string }) {
+  // Un link di ricerca per nome è più preciso delle coordinate indicative.
+  const byName = p.link?.match(/\/maps\/search\/\?api=1&query=([^&#]+)/)?.[1];
+  const dest = byName ? byName : p.lat != null && p.lng != null ? `${p.lat},${p.lng}` : encodeURIComponent([p.name, p.address, 'Marrakech'].filter(Boolean).join(', '));
   return `https://www.google.com/maps/dir/?api=1&destination=${dest}&travelmode=walking`;
 }

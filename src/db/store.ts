@@ -1,6 +1,7 @@
 import { computed, signal } from '@preact/signals';
 import { DB } from './db';
-import { SEED_PACK, SEED_SOS } from './seed';
+import { mapsQueryUrl } from '../lib/maps';
+import { SEED_PACK, SEED_PLACES, SEED_SOS } from './seed';
 import type { AnyRecord, Doc, Gift, Pack, Place, Plan, Settings, Sos, Taxi } from './types';
 
 export const uid = () =>
@@ -27,14 +28,19 @@ export async function load() {
     const [all, saved] = await Promise.all([DB.all(), DB.getMeta<Settings>('settings')]);
     records.value = all;
     settings.value = { ...DEFAULT_SETTINGS, ...(saved || {}) };
-    if (!settings.value.seeded) await seed();
+    if (seedLevel() < SEED_V) await seed(seedLevel());
     ready.value = true;
   } catch (e) {
     loadError.value = (e as Error)?.message || 'Il browser non permette di salvare dati.';
   }
 }
 
-async function seed() {
+// 1: emergenze e bagagli. 2: posti noti.
+const SEED_V = 2;
+const seedLevel = () => settings.value.seedV ?? (settings.value.seeded ? 1 : 0);
+
+/** Aggiunge solo i gruppi di dati iniziali più nuovi di `from`: una voce cancellata non torna. */
+async function seed(from = 0) {
   // Id fissi e updatedAt minimo: unendo un backup o un altro telefono non si creano doppioni,
   // e una voce modificata dall'utente vince sempre su quella iniziale.
   const t = 1;
@@ -42,10 +48,18 @@ async function seed() {
   const recs: AnyRecord[] = [
     ...SEED_SOS.map((s, i): Sos => ({ id: `seed-sos-${i}`, kind: 'sos', createdAt: t, updatedAt: t, order: i, ...s })),
     ...SEED_PACK.map((text, i): Pack => ({ id: `seed-pack-${i}`, kind: 'pack', createdAt: t, updatedAt: t, order: i, text, done: false }))
-  ].filter((r) => !have.has(r.id));
-  await DB.putMany(recs);
-  records.value = [...records.value, ...recs];
-  await saveSettings({ seeded: true });
+  ].filter(() => from < 1);
+  recs.push(...SEED_PLACES.filter(() => from < 2).map(({ slug, address, notes, ...p }): Place => ({
+    id: `seed-place-${slug}`, kind: 'place', createdAt: t, updatedAt: t, ...p,
+    link: mapsQueryUrl([p.name, address, 'Marrakech'].filter(Boolean).join(', ')), ...(address ? { address } : {}), ...(notes ? { notes } : {})
+  })));
+  // Un posto che l'utente ha già salvato con lo stesso nome non viene aggiunto di nuovo.
+  const norm = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const names = new Set(records.value.filter((r): r is Place => r.kind === 'place').map((p) => norm(p.name)));
+  const fresh = recs.filter((r) => !have.has(r.id) && !(r.kind === 'place' && r.id.startsWith('seed-place-') && names.has(norm(r.name))));
+  await DB.putMany(fresh);
+  records.value = [...records.value, ...fresh];
+  await saveSettings({ seeded: true, seedV: SEED_V });
 }
 
 /** Salva una voce: aggiorna updatedAt e la lista in memoria. */

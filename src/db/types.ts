@@ -113,5 +113,6 @@ export interface Settings {
   end: string;
   rate: string; // dirham per 1 euro
   seeded?: boolean;
+  seedV?: number; // versione dei dati iniziali già aggiunti
   persisted?: boolean;
 }
