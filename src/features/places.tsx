@@ -1,0 +1,426 @@
+import { signal } from '@preact/signals';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { merge, places, remove, save, uid } from '../db/store';
+import { CATS, CAT_IDS, type CatId, type Place } from '../db/types';
+import { copyText, isIOS, isStandalone } from '../lib/device';
+import { fmtDistance } from '../lib/format';
+import { distance, getPosition, myPos } from '../lib/geo';
+import { parseCoords, parseMapsText, placeMapsUrl, walkUrl } from '../lib/maps';
+import { decodePlaces, encodePlaces, extractCode, shareCode, shareLink, type SharedPlace } from '../lib/share';
+import { Icon } from '../ui/Icon';
+import { Check, Field, SheetForm, readForm } from '../ui/fields';
+import { confirmSheet, openSheet, toast } from '../ui/overlay';
+import { openTaxiScreen, placeToCard } from './taxi';
+
+const query = signal('');
+const filter = signal<'all' | CatId>('all');
+const nearMe = signal(false);
+const openId = signal<string | null>(null);
+
+const hasCoords = (p: Place) => p.lat != null && p.lng != null && Number.isFinite(p.lat) && Number.isFinite(p.lng);
+
+export function PlacesView() {
+  const all = places.value;
+  const pos = myPos.value;
+  const q = query.value.trim().toLowerCase();
+  const [locating, setLocating] = useState(false);
+
+  const list = useMemo(() => {
+    let l = all.filter((p) => filter.value === 'all' || p.cat === filter.value);
+    if (q) l = l.filter((p) => [p.name, p.address, p.notes, p.addressAr].some((s) => s && s.toLowerCase().includes(q)));
+    const withDist = l.map((p) => ({ p, d: pos && hasCoords(p) ? distance(pos, { lat: p.lat!, lng: p.lng! }) : null }));
+    if (nearMe.value && pos) withDist.sort((a, b) => (a.d ?? Infinity) - (b.d ?? Infinity));
+    else withDist.sort((a, b) => Number(!!a.p.visited) - Number(!!b.p.visited) || a.p.name.localeCompare(b.p.name, 'it'));
+    return withDist;
+  }, [all, pos, q, filter.value, nearMe.value]);
+
+  const counts = useMemo(() => {
+    const c: Record<string, number> = { all: all.length };
+    for (const p of all) c[p.cat] = (c[p.cat] || 0) + 1;
+    return c;
+  }, [all]);
+
+  const toggleNear = async () => {
+    if (nearMe.value) { nearMe.value = false; return; }
+    setLocating(true);
+    try { await getPosition(); nearMe.value = true; }
+    catch (e) { toast((e as Error).message); }
+    finally { setLocating(false); }
+  };
+
+  return (
+    <>
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">Posti</h1>
+          <p class="page-sub">{all.length ? `${all.length} ${all.length === 1 ? 'posto salvato' : 'posti salvati'}` : 'Ancora nessun posto'}</p>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <label class="search">
+          <Icon name="search" size={20} />
+          <span class="visually-hidden">Cerca tra i posti</span>
+          <input
+            class="search-input"
+            type="search"
+            enterKeyHint="search"
+            placeholder="Cerca un posto"
+            value={query.value}
+            onInput={(e) => (query.value = (e.target as HTMLInputElement).value)}
+          />
+        </label>
+        <button type="button" class="icon-btn is-filled" aria-label="Aggiungi un posto" onClick={() => editPlace()}><Icon name="plus" stroke={2} /></button>
+      </div>
+
+      {all.length > 0 && (
+        <div class="chips" role="group" aria-label="Filtra per categoria">
+          <button type="button" class="chip" aria-pressed={filter.value === 'all'} onClick={() => (filter.value = 'all')}>Tutti <span class="count">{counts.all}</span></button>
+          {CAT_IDS.filter((c) => counts[c]).map((c) => (
+            <button key={c} type="button" class="chip" aria-pressed={filter.value === c} onClick={() => (filter.value = filter.value === c ? 'all' : c)}>
+              <span class="stamp" style={{ '--c': CATS[c].color }} />{CATS[c].label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {all.length > 0 && (
+        <div class="listbar">
+          <button type="button" class="toggle" aria-pressed={nearMe.value} onClick={toggleNear} disabled={locating}>
+            <Icon name="nav" size={16} stroke={2} />{locating ? 'Cerco la posizione…' : 'Vicino a me'}
+          </button>
+          <button type="button" class="icon-btn" aria-label="Importa o condividi i posti" onClick={placesMenu}><Icon name="more" /></button>
+        </div>
+      )}
+
+      {!all.length ? (
+        <div class="empty">
+          <h3>Salva il primo posto</h3>
+          <p>In Google Maps tocca Condividi, copia il link e incollalo qui. Oppure salva il punto in cui ti trovi, anche senza rete.</p>
+          <div class="notice-actions">
+            <button type="button" class="btn btn-primary" onClick={() => editPlace()}><Icon name="plus" stroke={2} />Aggiungi un posto</button>
+            <button type="button" class="btn btn-secondary" onClick={() => openImport()}><Icon name="import" />Importa</button>
+          </div>
+        </div>
+      ) : !list.length ? (
+        <div class="empty">
+          <h3>Nessun posto trovato</h3>
+          <p>Prova con un'altra parola o togli il filtro.</p>
+          <button type="button" class="btn btn-secondary" onClick={() => { query.value = ''; filter.value = 'all'; }}>Mostra tutti</button>
+        </div>
+      ) : (
+        <ul class="rows">
+          {list.map(({ p, d }) => <PlaceRow key={p.id} p={p} d={d} />)}
+        </ul>
+      )}
+    </>
+  );
+}
+
+function PlaceRow({ p, d }: { p: Place; d: number | null }) {
+  const open = openId.value === p.id;
+  const dist = d != null ? fmtDistance(d) : null;
+  const meta = [p.visited ? 'Visto' : CATS[p.cat]?.label, p.address].filter(Boolean).join(' · ');
+  return (
+    <li class={`row${p.visited ? ' is-muted' : ''}`}>
+      <button type="button" class="row-main" aria-expanded={open} onClick={() => (openId.value = open ? null : p.id)}>
+        <span class={`stamp${p.visited ? ' is-hollow' : ''}`} style={{ '--c': CATS[p.cat]?.color }} />
+        <span class="row-text">
+          <span class="row-title" style={{ display: 'block' }}>{p.name}</span>
+          {meta && <span class="row-meta" style={{ display: 'block' }}>{meta}</span>}
+        </span>
+        {dist && <span class="row-dist">{dist.value}<small>{dist.unit}</small></span>}
+      </button>
+      {open && (
+        <div class="row-detail reveal">
+          {p.addressAr && <p class="row-ar ar" lang="ar" dir="rtl">{p.addressAr}</p>}
+          {p.notes && <p class="row-notes">{p.notes}</p>}
+          <div class="actions">
+            <a class="act" href={placeMapsUrl(p)} target="_blank" rel="noopener"><Icon name="pin" size={18} class="ic-blue" /><span>Maps</span></a>
+            <a class="act" href={walkUrl(p)} target="_blank" rel="noopener"><Icon name="walk" size={18} class="ic-green" /><span>A piedi</span></a>
+            <button type="button" class="act is-taxi" onClick={() => openTaxiScreen([placeToCard(p)])}><Icon name="car" size={18} /><span>Tassista</span></button>
+            <button type="button" class="act" aria-label={`Altre azioni per ${p.name}`} onClick={() => rowMenu(p)}><Icon name="more" size={18} /></button>
+          </div>
+        </div>
+      )}
+    </li>
+  );
+}
+
+function rowMenu(p: Place) {
+  openSheet({
+    title: p.name,
+    render: (close) => (
+      <ul class="menu menu-sheet">
+        <li><button type="button" class="menu-item" onClick={() => { close(); openShare([p]); }}><Icon name="share" /><span class="grow">Condividi</span></button></li>
+        <li><button type="button" class="menu-item" onClick={() => { close(); editPlace(p); }}><Icon name="edit" /><span class="grow">Modifica</span></button></li>
+        <li><button type="button" class="menu-item" onClick={async () => { close(); await save({ ...p, visited: !p.visited }); toast(p.visited ? 'Segnato da vedere' : 'Segnato come visto'); }}><Icon name="check" /><span class="grow">{p.visited ? 'Segna come da vedere' : 'Segna come visto'}</span></button></li>
+        <li><button type="button" class="menu-item" onClick={async () => {
+          close();
+          if (await confirmSheet({ title: 'Eliminare il posto?', body: <p>“{p.name}” sparirà da questo telefono. Le attività del programma collegate restano.</p>, confirm: 'Elimina', danger: true })) {
+            await remove(p.id); toast('Posto eliminato');
+          }
+        }}><Icon name="trash" /><span class="grow">Elimina</span></button></li>
+      </ul>
+    )
+  });
+}
+
+function placesMenu() {
+  openSheet({
+    title: 'I tuoi posti',
+    render: (close) => (
+      <ul class="menu menu-sheet">
+        <li><button type="button" class="menu-item" onClick={() => { close(); openImport(); }}><Icon name="import" /><span class="grow">Importa<small>Incolla un codice o un link ricevuto</small></span></button></li>
+        <li><button type="button" class="menu-item" onClick={() => { close(); openShare(places.value); }}><Icon name="share" /><span class="grow">Condividi tutti<small>{places.value.length} posti, con link o codice</small></span></button></li>
+      </ul>
+    )
+  });
+}
+
+/* ---------------- Modulo ---------------- */
+
+export function editPlace(p?: Place, preset?: Partial<Place>) {
+  const isNew = !p;
+  openSheet({
+    title: isNew ? 'Nuovo posto' : 'Modifica posto',
+    render: (close) => <PlaceForm p={p} preset={preset} close={close} />
+  });
+  void isNew;
+}
+
+function PlaceForm({ p, preset, close }: { p?: Place; preset?: Partial<Place>; close: () => void }) {
+  const isNew = !p;
+  const init = { ...preset, ...p };
+  const formRef = useRef<HTMLFormElement | null>(null);
+  const [status, setStatus] = useState<{ msg: string; warn?: boolean } | null>(null);
+  const [locating, setLocating] = useState(false);
+
+  const setField = (name: string, value: string, onlyIfEmpty = false) => {
+    const el = formRef.current?.querySelector<HTMLInputElement>(`[name="${name}"]`);
+    if (el && (!onlyIfEmpty || !el.value.trim())) el.value = value;
+  };
+
+  const applyPaste = (text: string) => {
+    if (!text.trim()) { setStatus(null); return; }
+    const r = parseMapsText(text);
+    if (r.name) setField('name', r.name, !isNew);
+    if (r.link) setField('link', r.link);
+    if (r.coords) setField('coords', `${r.coords.lat}, ${r.coords.lng}`);
+    if (r.coords) setStatus({ msg: `Trovati ${r.name ? 'nome e ' : ''}coordinate.` });
+    else if (r.shortLink) setStatus({ msg: 'Il link breve non contiene le coordinate: Apri in Maps funziona, la distanza no. Se vuoi la distanza, apri il posto in Maps e copia il link completo.', warn: true });
+    else if (r.link || r.name) setStatus({ msg: 'Non ho trovato coordinate. Puoi salvarlo lo stesso o usare “Qui”.', warn: true });
+    else setStatus({ msg: 'Non riconosco questo testo. Incolla il link condiviso da Google Maps.', warn: true });
+  };
+
+  const useHere = async () => {
+    setLocating(true);
+    try {
+      const c = await getPosition();
+      setField('coords', `${c.lat}, ${c.lng}`);
+      setStatus({ msg: 'Posizione attuale salvata nelle coordinate.' });
+      formRef.current?.querySelector<HTMLInputElement>('[name="name"]')?.focus();
+    } catch (e) { setStatus({ msg: (e as Error).message, warn: true }); }
+    finally { setLocating(false); }
+  };
+
+  const pasteFromClipboard = async () => {
+    try {
+      const t = await navigator.clipboard.readText();
+      const ta = formRef.current?.querySelector<HTMLTextAreaElement>('[name="paste"]');
+      if (ta) ta.value = t;
+      applyPaste(t);
+    } catch { setStatus({ msg: 'Non posso leggere gli appunti. Tieni premuto nel riquadro e scegli Incolla.', warn: true }); }
+  };
+
+  return (
+    <div ref={(el) => { formRef.current = el?.querySelector('form') || null; }} style={{ display: 'contents' }}>
+      <SheetForm
+        submit={isNew ? 'Salva il posto' : 'Salva le modifiche'}
+        onSubmit={async (form) => {
+          const f = readForm(form);
+          const c = parseCoords(f.str('coords'));
+          if (f.str('coords') && !c) { setStatus({ msg: 'Le coordinate non sono valide. Scrivile come 31.6295, -7.9811 oppure svuota il campo.', warn: true }); return; }
+          const now = Date.now();
+          await save<Place>({
+            ...(p || {}),
+            id: p?.id || uid(), kind: 'place', createdAt: p?.createdAt || now, updatedAt: now,
+            name: f.str('name'), cat: (f.str('cat') as CatId) || 'vedere', link: f.str('link'),
+            lat: c ? c.lat : null, lng: c ? c.lng : null,
+            address: f.str('address'), addressAr: f.str('addressAr'), notes: f.str('notes'), visited: f.bool('visited')
+          });
+          close();
+          toast(isNew ? 'Posto salvato' : 'Modifiche salvate');
+        }}
+        extra={!isNew && (
+          <button type="button" class="icon-btn is-outline" aria-label="Elimina il posto" onClick={async () => {
+            if (await confirmSheet({ title: 'Eliminare il posto?', body: <p>“{p!.name}” sparirà da questo telefono.</p>, confirm: 'Elimina', danger: true })) {
+              await remove(p!.id); close(); toast('Posto eliminato');
+            }
+          }}><Icon name="trash" /></button>
+        )}
+      >
+        {isNew && (
+          <div class="paste-box">
+            <Field label="Da Google Maps" id="pl-paste" hint="In Maps tocca Condividi, poi Copia, e incolla qui.">
+              <textarea
+                id="pl-paste" name="paste" class="textarea" rows={2} data-autofocus
+                placeholder="Incolla il link o il testo condiviso"
+                onInput={(e) => applyPaste((e.target as HTMLTextAreaElement).value)}
+              />
+            </Field>
+            <div class="toolbar">
+              {'clipboard' in navigator && 'readText' in (navigator.clipboard || {}) && (
+                <button type="button" class="btn btn-secondary btn-small btn-grow" onClick={pasteFromClipboard}><Icon name="paste" size={18} />Incolla</button>
+              )}
+              <button type="button" class="btn btn-secondary btn-small btn-grow" onClick={useHere} disabled={locating}><Icon name="here" size={18} />{locating ? 'Cerco…' : 'Qui'}</button>
+            </div>
+            {status && <p class={`paste-status${status.warn ? ' is-warn' : ''}`} role="status"><Icon name={status.warn ? 'info' : 'check'} size={18} />{status.msg}</p>}
+          </div>
+        )}
+        <Field label="Nome" id="pl-name">
+          <input id="pl-name" name="name" class="input" required defaultValue={init.name || ''} placeholder="Jardin Majorelle" autoComplete="off" />
+        </Field>
+        <div class="field" style={{ marginTop: 16 }}>
+          <span class="field-label" id="pl-cat">Categoria</span>
+          <div class="seg" role="radiogroup" aria-labelledby="pl-cat">
+            {CAT_IDS.map((c) => (
+              <label key={c}>
+                <input type="radio" name="cat" value={c} defaultChecked={(init.cat || 'vedere') === c} />
+                <span><i class="stamp" style={{ '--c': CATS[c].color }} />{CATS[c].label}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+        <Field label="Indirizzo" id="pl-addr">
+          <input id="pl-addr" name="address" class="input" defaultValue={init.address || ''} placeholder="Rue Yves Saint Laurent" autoComplete="off" />
+        </Field>
+        <Field label="Indirizzo in arabo" id="pl-ar" hint="Utile da mostrare al tassista.">
+          <input id="pl-ar" name="addressAr" class="input ar" dir="rtl" lang="ar" defaultValue={init.addressAr || ''} autoComplete="off" />
+        </Field>
+        <Field label="Note" id="pl-notes">
+          <textarea id="pl-notes" name="notes" class="textarea" rows={2} defaultValue={init.notes || ''} placeholder="Orari, prezzi, cosa ordinare…" />
+        </Field>
+        <div class="coords-line" style={{ marginTop: 16 }}>
+          <Field label="Coordinate" id="pl-coords">
+            <input id="pl-coords" name="coords" class="input" inputMode="decimal" autoComplete="off"
+              defaultValue={init.lat != null && init.lng != null ? `${init.lat}, ${init.lng}` : ''} placeholder="31.6295, -7.9811" />
+          </Field>
+          {!isNew && <button type="button" class="btn btn-secondary btn-small" onClick={useHere} disabled={locating} style={{ minHeight: 48 }}><Icon name="here" size={18} />Qui</button>}
+        </div>
+        {!isNew && status && <p class={`paste-status${status.warn ? ' is-warn' : ''}`} role="status" style={{ marginTop: 8 }}>{status.msg}</p>}
+        <Field label="Link di Google Maps" id="pl-link">
+          <input id="pl-link" name="link" class="input" type="url" inputMode="url" defaultValue={init.link || ''} placeholder="https://maps.app.goo.gl/…" autoComplete="off" />
+        </Field>
+        <div style={{ marginTop: 12 }}><Check name="visited" label="Visto" checked={!!init.visited} /></div>
+      </SheetForm>
+    </div>
+  );
+}
+
+/* ---------------- Condivisione ---------------- */
+
+export async function openShare(list: Place[]) {
+  if (!list.length) { toast('Non ci sono posti da condividere.'); return; }
+  let code: string;
+  try { code = await encodePlaces(list); } catch { toast('Non riesco a preparare la condivisione. Riprova.'); return; }
+  const link = shareLink(code);
+  const codeText = shareCode(code);
+  const what = list.length === 1 ? `“${list[0].name}”` : `${list.length} posti`;
+  const message = `${what} per il viaggio a Marrakech.\nApri il link, oppure copia il codice e incollalo nell'app in Posti, Importa:\n${link}\n\n${codeText}`;
+  openSheet({
+    title: list.length === 1 ? 'Condividi il posto' : 'Condividi i posti',
+    render: () => (
+      <div class="sheet-body">
+        <p class="prose">Manda {what} senza server: i dati viaggiano dentro il link e il codice.</p>
+        <div class="sheet-actions" style={{ flexDirection: 'column' }}>
+          {'share' in navigator && (
+            <button type="button" class="btn btn-primary btn-block" data-autofocus onClick={async () => {
+              try { await navigator.share({ title: 'Posti a Marrakech', text: message }); }
+              catch (e) { if ((e as Error)?.name !== 'AbortError') toast('Condivisione non riuscita. Usa Copia codice.'); }
+            }}><Icon name="share" />Invia link e codice</button>
+          )}
+          <button type="button" class="btn btn-secondary btn-block" onClick={async () => toast((await copyText(codeText)) ? 'Codice copiato' : 'Non riesco a copiare. Riprova.')}><Icon name="copy" />Copia codice</button>
+          <button type="button" class="btn btn-secondary btn-block" onClick={async () => toast((await copyText(link)) ? 'Link copiato' : 'Non riesco a copiare. Riprova.')}><Icon name="copy" />Copia link</button>
+        </div>
+        <p class="fine">Su iPhone i link si aprono in Safari e non nell'app installata. Chi riceve fa prima con il codice: lo copia e lo incolla in Posti, Importa.</p>
+      </div>
+    )
+  });
+}
+
+/* ---------------- Importazione ---------------- */
+
+export function openImport(prefill = '', fromLink = false) {
+  openSheet({ title: 'Importa posti', render: (close) => <ImportForm prefill={prefill} fromLink={fromLink} close={close} /> });
+}
+
+function ImportForm({ prefill, fromLink, close }: { prefill: string; fromLink: boolean; close: () => void }) {
+  const [text, setText] = useState(prefill);
+  const [items, setItems] = useState<SharedPlace[] | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const safariNotApp = fromLink && isIOS && !isStandalone();
+
+  const check = async (t: string) => {
+    setText(t);
+    const code = extractCode(t);
+    if (!t.trim()) { setItems(null); setErr(null); return; }
+    if (!code) { setItems(null); setErr('Non trovo un codice. Incolla il messaggio ricevuto, il link oppure il codice che inizia con MRK1.'); return; }
+    try { const r = await decodePlaces(code); setItems(r); setErr(r.length ? null : 'Il codice non contiene posti.'); }
+    catch (e) { setItems(null); setErr((e as Error).message); }
+  };
+
+  useEffect(() => { if (prefill) check(prefill); }, []);
+
+  const doImport = async () => {
+    if (!items?.length) return;
+    const now = Date.now();
+    const recs = items.map((it) => ({ ...it, kind: 'place' as const, cat: (it.cat || 'altro') as CatId, createdAt: now, updatedAt: it.updatedAt || now, visited: false } as Place));
+    const { added, updated } = await merge(recs, (cur) => ({ visited: (cur as Place).visited }));
+    close();
+    toast(added + updated === 0 ? 'Avevi già tutti questi posti, aggiornati.' : `Importati: ${added} nuovi, ${updated} aggiornati`);
+  };
+
+  const code = extractCode(text);
+  return (
+    <div class="sheet-body">
+      {safariNotApp && (
+        <div class="notice is-saffron">
+          <Icon name="info" />
+          <div class="grow">
+            <strong>Sei in Safari, non nell'app</strong>
+            <p>I dati di Safari e quelli dell'app installata sono separati. Copia il codice, apri l'app dalla schermata Home e incollalo in Posti, Importa.</p>
+            <div class="notice-actions">
+              <button type="button" class="btn btn-taxi btn-small" onClick={async () => toast(code && (await copyText(shareCode(code))) ? 'Codice copiato. Ora apri l’app.' : 'Non riesco a copiare. Riprova.')}><Icon name="copy" size={18} />Copia codice</button>
+            </div>
+          </div>
+        </div>
+      )}
+      <Field label="Codice o link ricevuto" id="imp-code">
+        <textarea id="imp-code" class="textarea" rows={4} value={text} data-autofocus={!prefill || undefined}
+          placeholder="Incolla qui il messaggio, il link o il codice MRK1…"
+          onInput={(e) => check((e.target as HTMLTextAreaElement).value)} />
+      </Field>
+      {err && <p class="paste-status is-warn" role="alert" style={{ marginTop: 10 }}><Icon name="info" size={18} />{err}</p>}
+      {items && items.length > 0 && (
+        <>
+          <p class="section-title">{items.length === 1 ? '1 posto' : `${items.length} posti`}</p>
+          <ul class="rows">
+            {items.slice(0, 8).map((it) => (
+              <li key={it.id} class="row"><div class="row-main" style={{ minHeight: 0, padding: '10px 0' }}>
+                <span class="stamp" style={{ '--c': CATS[(it.cat as CatId) || 'altro']?.color }} />
+                <span class="row-text"><span class="row-title" style={{ display: 'block' }}>{it.name}</span></span>
+              </div></li>
+            ))}
+          </ul>
+          {items.length > 8 && <p class="fine" style={{ marginTop: 8 }}>e altri {items.length - 8}.</p>}
+        </>
+      )}
+      <div class="sheet-actions">
+        <button type="button" class="btn btn-primary btn-block" disabled={!items?.length} onClick={doImport}>
+          {safariNotApp ? 'Importa qui in Safari' : 'Importa'}
+        </button>
+      </div>
+    </div>
+  );
+}
