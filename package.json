@@ -1,0 +1,41 @@
+{
+  "name": "marrakech",
+  "version": "2.0.0",
+  "description": "App di viaggio per Marrakech, offline",
+  "scripts": {
+    "dev": "node scripts/copy-pdfjs.mjs && vite",
+    "build": "node scripts/copy-pdfjs.mjs && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "icons": "node scripts/icons.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/raynes777/marrakech.git"
+  },
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/raynes777/marrakech/issues"
+  },
+  "homepage": "https://github.com/raynes777/marrakech#readme",
+  "dependencies": {
+    "@fontsource-variable/noto-naskh-arabic": "^5.3.1",
+    "@fontsource-variable/readex-pro": "^5.3.1",
+    "@fontsource/gloock": "^5.3.1",
+    "@preact/signals": "^2.12.0",
+    "fflate": "^0.8.4",
+    "pdfjs-dist": "^6.5.438",
+    "preact": "^11.3.0"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.10.6",
+    "sharp": "^0.35.6",
+    "typescript": "^7.0.2",
+    "vite": "^7.3.8",
+    "vite-plugin-pwa": "^2.0.0",
+    "workbox-core": "^7.4.1",
+    "workbox-precaching": "^7.4.1",
+    "workbox-routing": "^7.4.1"
+  },
+  "private": true
+}
