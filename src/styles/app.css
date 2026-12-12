@@ -378,7 +378,9 @@ dialog.sheet {
 }
 dialog.sheet::backdrop { background: rgba(10, 20, 17, 0.42); }
 .sheet-inner { display: flex; flex-direction: column; max-height: calc(100dvh - var(--safe-t) - 16px); }
-.sheet-grip { width: 36px; height: 4px; border-radius: 2px; background: var(--filetto-2); margin: 8px auto 0; flex: none; }
+.sheet-drag { padding-top: 8px; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; flex: none; }
+.sheet-drag .icon-btn { cursor: pointer; }
+.sheet-grip { width: 36px; height: 4px; border-radius: 2px; background: var(--filetto-2); margin: 0 auto; flex: none; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 8px 4px var(--pad); flex: none; }
 .sheet-head h2 { font-family: var(--f-num); font-weight: 400; font-size: 26px; line-height: 1.15; }
 .sheet-form { display: flex; flex-direction: column; min-height: 0; flex: 1; }

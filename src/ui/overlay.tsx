@@ -56,17 +56,52 @@ function SheetView({ s }: { s: SheetSpec }) {
       return;
     }
     // Uscita interrompibile: parte dalla posizione attuale, anche se l'entrata non è finita.
-    const from = getComputedStyle(d).transform;
+    const cs = getComputedStyle(d);
+    const from = cs.transform;
+    const fromOpacity = cs.opacity;
     d.getAnimations().forEach((a) => a.cancel());
     const to = s.variant === 'full' ? 'translateY(24px)' : 'translateY(100%)';
     const anim = d.animate(
       s.variant === 'full'
-        ? [{ opacity: 1, transform: from === 'none' ? 'none' : from }, { opacity: 0, transform: to }]
+        ? [{ opacity: fromOpacity, transform: from === 'none' ? 'none' : from }, { opacity: 0, transform: to }]
         : [{ transform: from === 'none' ? 'translateY(0)' : from }, { transform: to }],
       { duration: s.variant === 'full' ? 180 : 220, easing: EASE_DRAWER, fill: 'forwards' }
     );
     try { d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'ease-out', fill: 'forwards', pseudoElement: '::backdrop' }); } catch { /* ok */ }
     anim.finished.then(finish, finish);
+  };
+
+  // Trascina giù dalla maniglia per chiudere: segue il dito 1:1 e si può riprendere a metà animazione.
+  const drag = useRef<{ off: number; id: number; last: number; t: number; v: number } | null>(null);
+  const ty = (d: HTMLElement) => new DOMMatrixReadOnly(getComputedStyle(d).transform).m42;
+  const onDown = (e: PointerEvent) => {
+    const d = ref.current;
+    if (!d || closing.current || (e.target as HTMLElement).closest('button')) return;
+    const cur = ty(d);
+    d.getAnimations().forEach((a) => a.cancel());
+    d.style.transform = `translateY(${cur}px)`;
+    drag.current = { off: e.clientY - cur, id: e.pointerId, last: e.clientY, t: e.timeStamp, v: 0 };
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  };
+  const onMove = (e: PointerEvent) => {
+    const g = drag.current, d = ref.current;
+    if (!g || !d || e.pointerId !== g.id) return;
+    let dy = e.clientY - g.off;
+    if (dy < 0) dy = -Math.sqrt(-dy) * 2; // verso l'alto fa resistenza
+    const dt = e.timeStamp - g.t;
+    if (dt > 0) g.v = (e.clientY - g.last) / dt;
+    g.last = e.clientY; g.t = e.timeStamp;
+    d.style.transform = `translateY(${dy}px)`;
+  };
+  const onUp = (e: PointerEvent) => {
+    const g = drag.current, d = ref.current;
+    if (!g || !d || e.pointerId !== g.id) return;
+    drag.current = null;
+    const dy = ty(d);
+    const v = e.timeStamp - g.t > 100 ? 0 : g.v;
+    if (e.type === 'pointerup' && (dy > Math.min(140, d.offsetHeight * 0.3) || (v > 0.5 && dy > 10))) { close(); return; }
+    d.style.transform = '';
+    if (dy !== 0 && !reducedMotion()) d.animate([{ transform: `translateY(${dy}px)` }, { transform: 'translateY(0)' }], { duration: 240, easing: EASE_DRAWER });
   };
 
   useLayoutEffect(() => {
@@ -106,13 +141,15 @@ function SheetView({ s }: { s: SheetSpec }) {
     >
       {s.variant === 'full' ? s.render(close) : (
         <div class="sheet-inner">
-          <div class="sheet-grip" aria-hidden="true" />
-          {s.title && (
-            <header class="sheet-head">
-              <h2>{s.title}</h2>
-              <button type="button" class="icon-btn" aria-label="Chiudi" onClick={close}><Icon name="close" /></button>
-            </header>
-          )}
+          <div class="sheet-drag" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
+            <div class="sheet-grip" aria-hidden="true" />
+            {s.title && (
+              <header class="sheet-head">
+                <h2>{s.title}</h2>
+                <button type="button" class="icon-btn" aria-label="Chiudi" onClick={close}><Icon name="close" /></button>
+              </header>
+            )}
+          </div>
           {s.render(close)}
         </div>
       )}
