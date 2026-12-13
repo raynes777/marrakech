@@ -52,7 +52,7 @@ function label(tags: Record<string, string>) {
 }
 /** Solo posti veri: niente strade, quartieri, parcheggi o panchine. */
 const isPoi = (t: Record<string, string>) =>
-  t.place === 'square' || (KEYS.some((k) => t[k]) && !(t.amenity && SKIP_AMENITY.has(t.amenity)));
+  t.place === 'square' || (KEYS.some((k) => t[k]) && !(t.amenity && SKIP_AMENITY.has(t.amenity)) && t.tourism !== 'information');
 
 // Il nome latino si legge meglio del solo arabo: name:fr o name:en quando name è in arabo.
 const ARABIC = /[؀-ۿ]/;
@@ -98,10 +98,42 @@ async function overpass(c: Coords, radius: number, signal?: AbortSignal) {
   return collect(c, radius, (json.elements || []).map((e) => ({ id: `osm:${e.type}/${e.id}`, tags: e.tags || {}, lat: e.lat ?? e.center?.lat, lng: e.lon ?? e.center?.lon })));
 }
 
-export async function fetchNearby(c: Coords, radius: number, signal?: AbortSignal): Promise<NearbyPoi[]> {
-  try { return await photon(c, radius, signal); }
+// Copia offline dei posti di Marrakech e Agafay (npm run pois): si carica al primo "Sono qui"
+// e resta nella cache dell'app, quindi funziona anche senza rete.
+interface LocalData { v: number; at: string; bbox: [number, number, number, number]; types: string[]; p: Array<[number, number, number, string]> }
+let local: Promise<LocalData | null> | null = null;
+const loadLocal = () => (local ??= fetch(`${import.meta.env.BASE_URL}data/pois.json`)
+  .then((r) => (r.ok ? r.json() as Promise<LocalData> : null))
+  .catch(() => { local = null; return null; }));
+
+/** Data della copia offline (AAAA-MM-GG), se c'è. */
+export const localDate = async () => (await loadLocal())?.at;
+
+async function fromLocal(c: Coords, radius: number) {
+  const d = await loadLocal();
+  if (!d) return null;
+  const [s, w, n, e] = d.bbox;
+  if (c.lat < s || c.lat > n || c.lng < w || c.lng > e) return null; // fuori dalla zona scaricata
+  // Righe ordinate per latitudine: cerco l'inizio della fascia con una ricerca binaria.
+  const dLat = Math.round((radius / 111320) * 1e5), lat0 = Math.round(c.lat * 1e5);
+  let lo = 0, hi = d.p.length;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (d.p[m][0] < lat0 - dLat) lo = m + 1; else hi = m; }
+  const items = [];
+  for (let i = lo; i < d.p.length && d.p[i][0] <= lat0 + dLat; i++) {
+    const [la, ln, ti, name] = d.p[i];
+    const [k, v] = d.types[ti].split('=');
+    items.push({ id: `osm:local/${la},${ln}`, tags: { name, [k]: v }, lat: la / 1e5, lng: ln / 1e5 });
+  }
+  return collect(c, radius, items);
+}
+
+export async function fetchNearby(c: Coords, radius: number, signal?: AbortSignal): Promise<{ list: NearbyPoi[]; offline: boolean }> {
+  const list = await fromLocal(c, radius);
+  if (list && (list.length || !navigator.onLine)) return { list, offline: true };
+  if (!navigator.onLine) throw new Error('offline');
+  try { return { list: await photon(c, radius, signal), offline: false }; }
   catch (e) {
     if ((e as Error)?.name === 'AbortError') throw e;
-    return overpass(c, radius, signal);
+    return { list: await overpass(c, radius, signal), offline: false };
   }
 }

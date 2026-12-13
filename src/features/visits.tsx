@@ -27,7 +27,7 @@ export function checkIn(onSaved?: (day: string) => void) {
   openSheet({ title: 'Dove sei?', render: (close) => <CheckIn close={close} onSaved={onSaved} /> });
 }
 
-type Osm = { state: 'idle' | 'loading' | 'ok' | 'offline' | 'error'; list: NearbyPoi[] };
+type Osm = { state: 'idle' | 'loading' | 'ok' | 'offline' | 'error'; list: NearbyPoi[]; local?: boolean };
 
 function CheckIn({ close, onSaved }: { close: () => void; onSaved?: (day: string) => void }) {
   const at = useRef(Date.now()).current;
@@ -44,13 +44,12 @@ function CheckIn({ close, onSaved }: { close: () => void; onSaved?: (day: string
     catch (e) { setGps({ state: 'error', msg: (e as Error).message }); }
   };
   const loadNearby = async (c: Coords & { acc?: number }) => {
-    if (!navigator.onLine) { setOsm({ state: 'offline', list: [] }); return; }
     abort.current?.abort();
     const ac = new AbortController();
     abort.current = ac;
     const timer = setTimeout(() => ac.abort(), 20000);
     setOsm({ state: 'loading', list: [] });
-    try { setOsm({ state: 'ok', list: await fetchNearby(c, radiusFor(c.acc), ac.signal) }); }
+    try { const r = await fetchNearby(c, radiusFor(c.acc), ac.signal); setOsm({ state: 'ok', list: r.list, local: r.offline }); }
     catch { if (abort.current === ac) setOsm({ state: navigator.onLine ? 'error' : 'offline', list: [] }); }
     finally { clearTimeout(timer); }
   };
@@ -141,12 +140,12 @@ function GpsStatus({ gps, pos, retry }: { gps: { state: string; msg?: string }; 
 
 function OsmStatus({ osm, empty, retry }: { osm: Osm; empty: boolean; retry: () => void }) {
   if (osm.state === 'loading') return <p class="ci-status" role="status"><span class="ci-pulse" aria-hidden="true" />Cerco i posti nei dintorni…</p>;
-  if (osm.state === 'offline') return <p class="ci-status">Senza rete vedo solo il programma e i tuoi posti.</p>;
+  if (osm.state === 'offline') return <p class="ci-status">Sei fuori dalla zona salvata sul telefono e senza rete: vedo solo il programma e i tuoi posti.</p>;
   if (osm.state === 'error') return (
     <p class="ci-status">OpenStreetMap non risponde. <button type="button" class="link-btn ci-retry" onClick={retry}>Riprova</button></p>
   );
   if (osm.state === 'ok') return (
-    <p class="ci-status">{empty ? 'Nessun posto con un nome nei dintorni. ' : ''}Dintorni da <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></p>
+    <p class="ci-status">{empty ? 'Nessun posto con un nome nei dintorni. ' : ''}Dintorni da <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>{osm.local ? ', copia salvata sul telefono' : ''}</p>
   );
   return null;
 }

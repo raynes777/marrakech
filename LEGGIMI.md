@@ -1,6 +1,6 @@
 # Marrakech: il nostro viaggio
 
-App per il viaggio a Marrakech. Funziona senza rete, non ha account e i dati restano sul telefono. L'unica eccezione è "Sono qui": per proporre i posti dei dintorni manda la posizione a OpenStreetMap (vedi sotto).
+App per il viaggio a Marrakech. Funziona senza rete, non ha account e i dati restano sul telefono. L'unica eccezione è "Sono qui" fuori da Marrakech e Agafay: per proporre i posti dei dintorni manda la posizione a OpenStreetMap (vedi sotto).
 
 Indirizzo: https://raynes777.github.io/marrakech/
 
@@ -24,7 +24,9 @@ I posti già presenti non si duplicano: vince la versione modificata più di rec
 
 In Programma tocca "Sono qui": l'app trova la posizione e propone le attività di oggi, i tuoi posti vicini e, con la rete, i posti dei dintorni da OpenStreetMap. Scegline uno o scrivi a mano dove sei. Le tappe compaiono nel giorno, sotto "Dove siamo stati"; toccane una per correggere nome e ora o per eliminarla.
 
-L'app non registra la posizione da sola durante il giorno: salva solo quando tocchi il pulsante. Per i dintorni manda la posizione a Photon (Komoot) e, se non risponde, a Overpass: sono servizi pubblici di OpenStreetMap, senza account.
+L'app non registra la posizione da sola durante il giorno: salva solo quando tocchi il pulsante.
+
+I posti dei dintorni di Marrakech, Palmeraie, Agafay e Lalla Takerkoust sono già salvati nell'app (circa 3.400, copia di OpenStreetMap del 13 dicembre 2026): lì la ricerca è immediata e funziona senza rete, e la posizione non esce dal telefono. Fuori da quella zona, con la rete, l'app chiede i posti a Photon (Komoot) o a Overpass, servizi pubblici di OpenStreetMap senza account. Per rifare la copia: `npm run pois`, poi pubblica.
 
 ## Backup
 
