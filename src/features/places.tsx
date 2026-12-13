@@ -6,6 +6,7 @@ import { copyText, isIOS, isStandalone } from '../lib/device';
 import { fmtDistance } from '../lib/format';
 import { distance, getPosition, myPos } from '../lib/geo';
 import { helpIfDenied } from './lochelp';
+import { hereNow } from './herenow';
 import { parseCoords, parseMapsText, placeMapsUrl, walkUrl, webUrl } from '../lib/maps';
 import { WebLink } from '../ui/WebLink';
 import { decodePlaces, encodePlaces, extractCode, shareCode, shareLink, type SharedPlace } from '../lib/share';
@@ -23,6 +24,14 @@ const view = signal<'list' | 'map'>('list');
 const mapModule = signal<typeof import('./mapview') | null>(null);
 let mapLoading: Promise<void> | null = null;
 const loadMapModule = () => (mapLoading ??= import('./mapview').then((m) => { mapModule.value = m; }).catch(() => { mapLoading = null; toast('La mappa non si apre. Riprova.'); }));
+
+// Dopo "Sono qui": mostro il posto appena salvato, aperto, senza filtri che lo nascondano.
+function reveal(id: string) {
+  query.value = '';
+  filter.value = 'all';
+  openId.value = id;
+  if (view.value === 'list') setTimeout(() => document.querySelector('.row-main[aria-expanded="true"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 80);
+}
 
 const hasCoords = (p: Place) => p.lat != null && p.lng != null && Number.isFinite(p.lat) && Number.isFinite(p.lng);
 
@@ -105,11 +114,15 @@ export function PlacesView() {
         </div>
       )}
 
-      {all.length > 0 && view.value === 'list' && (
+      {all.length > 0 && (
         <div class="listbar">
-          <button type="button" class="toggle" aria-pressed={nearMe.value} onClick={toggleNear} disabled={locating}>
-            <Icon name="nav" size={16} stroke={2} />{locating ? 'Cerco la posizione…' : 'Vicino a me'}
-          </button>
+          {view.value === 'list' && (
+            <button type="button" class="toggle" aria-pressed={nearMe.value} onClick={toggleNear} disabled={locating}>
+              <Icon name="nav" size={16} stroke={2} />{locating ? 'Cerco la posizione…' : 'Vicino a me'}
+            </button>
+          )}
+          <span class="grow" />
+          <button type="button" class="btn btn-secondary btn-small here-btn" onClick={() => hereNow(reveal)}><Icon name="here" size={18} stroke={2} />Sono qui</button>
           <button type="button" class="icon-btn" aria-label="Importa o condividi i posti" onClick={placesMenu}><Icon name="more" /></button>
         </div>
       )}
@@ -120,6 +133,7 @@ export function PlacesView() {
           <p>In Google Maps tocca Condividi, copia il link e incollalo qui. Oppure salva il punto in cui ti trovi, anche senza rete.</p>
           <div class="notice-actions">
             <button type="button" class="btn btn-primary" onClick={() => editPlace()}><Icon name="plus" stroke={2} />Aggiungi un posto</button>
+            <button type="button" class="btn btn-secondary" onClick={() => hereNow(reveal)}><Icon name="here" size={20} stroke={2} />Sono qui</button>
             <button type="button" class="btn btn-secondary" onClick={() => openImport()}><Icon name="import" />Importa</button>
           </div>
         </div>

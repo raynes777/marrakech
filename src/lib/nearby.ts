@@ -3,8 +3,9 @@
 // Le coordinate partono verso questi server solo quando l'utente tocca "Sono qui".
 import { distance } from './geo';
 import type { Coords } from './maps';
+import type { CatId } from '../db/types';
 
-export interface NearbyPoi { id: string; name: string; what?: string; lat: number; lng: number; d: number }
+export interface NearbyPoi { id: string; name: string; what?: string; cat: CatId; lat: number; lng: number; d: number }
 
 const OVERPASS = 'https://overpass-api.de/api/interpreter';
 
@@ -50,6 +51,20 @@ function label(tags: Record<string, string>) {
     if (v) return LABELS[k][v] || FALLBACK[k] || undefined;
   }
 }
+// Categoria dell'app proposta dal tipo OpenStreetMap; si può sempre cambiare prima di salvare.
+const EAT = new Set(['restaurant', 'cafe', 'bar', 'pub', 'fast_food', 'ice_cream', 'food_court']);
+const EAT_SHOP = new Set(['bakery', 'pastry', 'confectionery']);
+const SLEEP = new Set(['hotel', 'guest_house', 'hostel', 'motel', 'apartment', 'camp_site', 'chalet']);
+const SEE_AMENITY = new Set(['place_of_worship', 'theatre', 'arts_centre', 'fountain', 'cinema', 'library']);
+function catOf(t: Record<string, string>): CatId {
+  if (t.amenity && EAT.has(t.amenity)) return 'mangiare';
+  if (t.shop && EAT_SHOP.has(t.shop)) return 'mangiare';
+  if (t.tourism && SLEEP.has(t.tourism)) return 'dormire';
+  if (t.shop || t.craft || t.amenity === 'marketplace') return 'shopping';
+  if (t.tourism || t.historic || t.place === 'square' || t.leisure === 'park' || t.leisure === 'garden' || (t.amenity && SEE_AMENITY.has(t.amenity))) return 'vedere';
+  return 'altro';
+}
+
 /** Solo posti veri: niente strade, quartieri, parcheggi o panchine. */
 const isPoi = (t: Record<string, string>) =>
   t.place === 'square' || (KEYS.some((k) => t[k]) && !(t.amenity && SKIP_AMENITY.has(t.amenity)) && t.tourism !== 'information');
@@ -67,7 +82,7 @@ function collect(c: Coords, radius: number, items: Array<{ id: string; tags: Rec
   for (const it of items) {
     const name = pickName(it.tags).trim();
     if (it.lat == null || it.lng == null || !name || !isPoi(it.tags)) continue;
-    const poi: NearbyPoi = { id: it.id, name, what: label(it.tags), lat: it.lat, lng: it.lng, d: distance(c, { lat: it.lat, lng: it.lng }) };
+    const poi: NearbyPoi = { id: it.id, name, what: label(it.tags), cat: catOf(it.tags), lat: it.lat, lng: it.lng, d: distance(c, { lat: it.lat, lng: it.lng }) };
     if (poi.d > radius) continue;
     const key = nameKey(name);
     const prev = seen.get(key);

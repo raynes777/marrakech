@@ -10,7 +10,7 @@ import { confirmSheet, openSheet, toast } from '../ui/overlay';
 import { editDoc } from './docs';
 import { editTrip } from './more';
 import { openViewer } from './viewer';
-import { checkIn, visitDay, visitsOn, VisitRow } from './visits';
+import { visitDay, visitsOn, VisitRow } from './visits';
 
 const DOC_ORDER = Object.keys(DOC_CATS) as DocCat[];
 const byDocCat = (a: Doc, b: Doc) => DOC_ORDER.indexOf(a.cat || 'altro') - DOC_ORDER.indexOf(b.cat || 'altro') || a.title.localeCompare(b.title, 'it');
@@ -32,9 +32,6 @@ export function PlanView() {
     return (
       <>
         <div class="page-head"><div><h1 class="page-title">Programma</h1></div></div>
-        <button type="button" class="btn btn-secondary checkin-btn" style={{ marginBottom: '16px' }} onClick={() => checkIn()}>
-          <Icon name="here" size={20} stroke={2} />Sono qui
-        </button>
         <div class="empty">
           <h2>Imposta le date del viaggio</h2>
           <p>Con partenza e ritorno l'app crea i giorni del viaggio, e ogni giorno ha le sue attività.</p>
@@ -78,10 +75,6 @@ export function PlanView() {
           );
         })}
       </div>
-
-      <button type="button" class="btn btn-secondary checkin-btn" onClick={() => checkIn((d) => { if (days.includes(d)) picked.value = d; })}>
-        <Icon name="here" size={20} stroke={2} />Sono qui
-      </button>
 
       <div style={{ marginTop: '18px' }}>
         {list.length ? (

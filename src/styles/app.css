@@ -589,3 +589,5 @@ dialog.screen::backdrop { background: var(--inchiostro); }
 .help-other { margin-top: 16px; border-top: 1px solid var(--filetto); }
 .help-other summary { min-height: 44px; display: flex; align-items: center; font-size: 15px; font-weight: 600; color: var(--majorelle); cursor: pointer; }
 .help-other[open] summary { margin-bottom: 8px; }
+.listbar .grow { flex: 1; }
+.listbar .here-btn { gap: 6px; padding-inline: 12px; font-size: 14px; color: var(--inchiostro); }
