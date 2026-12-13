@@ -31,6 +31,7 @@ export interface Place extends Base {
   addressAr?: string;
   notes?: string;
   visited?: boolean;
+  fav?: boolean; // preferito (cuore); resta solo su questo telefono, non si condivide
 }
 
 export interface Plan extends Base {

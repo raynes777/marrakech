@@ -14,7 +14,7 @@ import { confirmSheet, openSheet, toast } from '../ui/overlay';
 import { openTaxiScreen, placeToCard } from './taxi';
 
 const query = signal('');
-const filter = signal<'all' | CatId>('all');
+const filter = signal<'all' | 'fav' | CatId>('all');
 const nearMe = signal(false);
 const openId = signal<string | null>(null);
 const view = signal<'list' | 'map'>('list');
@@ -31,18 +31,22 @@ export function PlacesView() {
   const q = query.value.trim().toLowerCase();
   const [locating, setLocating] = useState(false);
 
+  // Tolto l'ultimo preferito: il filtro torna a Tutti, così non si riattiva da solo al prossimo cuore.
+  if (filter.value === 'fav' && !all.some((p) => p.fav)) filter.value = 'all';
+
   const list = useMemo(() => {
-    let l = all.filter((p) => filter.value === 'all' || p.cat === filter.value);
+    const f = filter.value;
+    let l = all.filter((p) => f === 'all' || (f === 'fav' ? p.fav : p.cat === f));
     if (q) l = l.filter((p) => [p.name, p.address, p.notes, p.addressAr].some((s) => s && s.toLowerCase().includes(q)));
     const withDist = l.map((p) => ({ p, d: pos && hasCoords(p) ? distance(pos, { lat: p.lat!, lng: p.lng! }) : null }));
     if (nearMe.value && pos) withDist.sort((a, b) => (a.d ?? Infinity) - (b.d ?? Infinity));
-    else withDist.sort((a, b) => Number(!!a.p.visited) - Number(!!b.p.visited) || a.p.name.localeCompare(b.p.name, 'it'));
+    else withDist.sort((a, b) => Number(!a.p.fav) - Number(!b.p.fav) || Number(!!a.p.visited) - Number(!!b.p.visited) || a.p.name.localeCompare(b.p.name, 'it'));
     return withDist;
   }, [all, pos, q, filter.value, nearMe.value]);
 
   const counts = useMemo(() => {
-    const c: Record<string, number> = { all: all.length };
-    for (const p of all) c[p.cat] = (c[p.cat] || 0) + 1;
+    const c: Record<string, number> = { all: all.length, fav: 0 };
+    for (const p of all) { c[p.cat] = (c[p.cat] || 0) + 1; if (p.fav) c.fav++; }
     return c;
   }, [all]);
 
@@ -87,6 +91,11 @@ export function PlacesView() {
       {all.length > 0 && (
         <div class="chips" role="group" aria-label="Filtra per categoria">
           <button type="button" class="chip" aria-pressed={filter.value === 'all'} onClick={() => (filter.value = 'all')}>Tutti <span class="count">{counts.all}</span></button>
+          {counts.fav > 0 && (
+            <button type="button" class="chip chip-fav" aria-pressed={filter.value === 'fav'} onClick={() => (filter.value = filter.value === 'fav' ? 'all' : 'fav')}>
+              <Icon name="heart" size={16} stroke={2} />Preferiti <span class="count">{counts.fav}</span>
+            </button>
+          )}
           {CAT_IDS.filter((c) => counts[c]).map((c) => (
             <button key={c} type="button" class="chip" aria-pressed={filter.value === c} onClick={() => (filter.value = filter.value === c ? 'all' : c)}>
               <span class="stamp" style={{ '--c': CATS[c].color }} />{CATS[c].label}
@@ -136,6 +145,7 @@ function PlaceRow({ p, d }: { p: Place; d: number | null }) {
   const meta = [p.visited ? 'Visto' : CATS[p.cat]?.label, p.address].filter(Boolean).join(' · ');
   return (
     <li class={`row${p.visited ? ' is-muted' : ''}`}>
+      <div class="row-head">
       <button type="button" class="row-main" aria-expanded={open} onClick={() => (openId.value = open ? null : p.id)}>
         <span class={`stamp${p.visited ? ' is-hollow' : ''}`} style={{ '--c': CATS[p.cat]?.color }} />
         <span class="row-text">
@@ -144,12 +154,24 @@ function PlaceRow({ p, d }: { p: Place; d: number | null }) {
         </span>
         {dist && <span class="row-dist">{dist.value}<small>{dist.unit}</small></span>}
       </button>
+      <FavButton p={p} />
+      </div>
       {open && <div class="row-detail reveal"><PlaceDetail p={p} /></div>}
     </li>
   );
 }
 
 /** Arabo, note e azioni di un posto: nell'elenco e nella scheda della mappa. */
+/** Cuore dei preferiti: un tocco aggiunge o toglie. */
+export function FavButton({ p }: { p: Place }) {
+  return (
+    <button type="button" class="fav-btn" aria-pressed={!!p.fav} aria-label={p.fav ? `Togli “${p.name}” dai preferiti` : `Aggiungi “${p.name}” ai preferiti`}
+      onClick={async () => { await save({ ...p, fav: !p.fav }); toast(p.fav ? 'Tolto dai preferiti' : 'Aggiunto ai preferiti'); }}>
+      <Icon name="heart" size={22} stroke={1.9} />
+    </button>
+  );
+}
+
 export function PlaceDetail({ p }: { p: Place }) {
   return (
     <>
@@ -399,7 +421,7 @@ function ImportForm({ prefill, fromLink, close }: { prefill: string; fromLink: b
     if (!items?.length) return;
     const now = Date.now();
     const recs = items.map((it) => ({ ...it, kind: 'place' as const, cat: (it.cat || 'altro') as CatId, createdAt: now, updatedAt: it.updatedAt || now, visited: false } as Place));
-    const { added, updated } = await merge(recs, (cur) => ({ visited: (cur as Place).visited }));
+    const { added, updated } = await merge(recs, (cur) => ({ visited: (cur as Place).visited, fav: (cur as Place).fav }));
     close();
     toast(added + updated === 0 ? 'Avevi già tutti questi posti.' : `Importati: ${added} nuovi, ${updated} aggiornati`);
   };

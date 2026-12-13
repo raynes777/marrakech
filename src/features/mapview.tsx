@@ -11,7 +11,7 @@ import { online } from '../lib/device';
 import { requestPersist } from '../lib/pwa';
 import { Icon } from '../ui/Icon';
 import { toast } from '../ui/overlay';
-import { PlaceDetail } from './places';
+import { FavButton, PlaceDetail } from './places';
 
 maplibregl.setWorkerUrl(workerUrl);
 maplibregl.addProtocol('mrkmap', mapProtocol);
@@ -192,6 +192,7 @@ function MapCanvas({ list }: { list: Place[] }) {
                 <p class="row-title">{p.name}</p>
                 <p class="row-meta">{[p.visited ? 'Visto' : CATS[p.cat]?.label, p.address].filter(Boolean).join(' · ')}</p>
               </div>
+              <FavButton p={p} />
               <button type="button" class="icon-btn" aria-label="Chiudi la scheda" onClick={() => setSel(null)}><Icon name="close" size={20} /></button>
             </div>
             <PlaceDetail p={p} />
