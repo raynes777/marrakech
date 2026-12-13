@@ -30,7 +30,7 @@ I posti di Marrakech con Palmeraie, Agafay e Lalla Takerkoust, e di Essaouira co
 
 ## Mappa
 
-In Posti, il pulsante Mappa mostra tutti i posti salvati su una mappa di Marrakech, Agafay ed Essaouira, con la strada in mezzo meno dettagliata. La prima volta si scarica una volta sola (circa 11 MB, meglio col Wi-Fi); poi funziona senza rete. I pulsanti Marrakech ed Essaouira in alto portano subito alla città. Tocca un punto per aprire la scheda del posto. I posti senza coordinate non compaiono: basta aggiungerle dal posto.
+In Posti, il pulsante Mappa mostra tutti i posti salvati su una mappa di Marrakech, Agafay ed Essaouira, con la strada in mezzo meno dettagliata. La prima volta si scarica una volta sola (circa 11 MB, meglio col Wi-Fi); poi funziona senza rete. I pulsanti Marrakech ed Essaouira in alto portano subito alla città. Le linee tratteggiate collegano i posti vicini con il tempo a piedi stimato (linea d'aria più un terzo, a passo tranquillo): è un'indicazione, non il percorso. Il pulsante con l'omino le nasconde. Tocca un punto per aprire la scheda del posto. I posti senza coordinate non compaiono: basta aggiungerle dal posto.
 
 La mappa viene da OpenStreetMap tramite Protomaps (copia del 13 dicembre 2026). Per rifarla: `npm run map`, poi pubblica. Per toglierla dal telefono: Altro → Backup e dati → Togli la mappa.
 

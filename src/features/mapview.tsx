@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { CATS, type Place } from '../db/types';
 import { downloadMap, loadMap, mapProtocol, mapReady, type MapPlace } from '../lib/mapdata';
 import { online } from '../lib/device';
+import { distance } from '../lib/geo';
 import { requestPersist } from '../lib/pwa';
 import { Icon } from '../ui/Icon';
 import { toast } from '../ui/overlay';
@@ -69,6 +70,9 @@ function MapCanvas({ list }: { list: Place[] }) {
   const [loaded, setLoaded] = useState(false);
   const [sel, setSel] = useState<string | null>(null);
   const [jumps, setJumps] = useState<MapPlace[]>([]);
+  const [walk, setWalk] = useState(() => { try { return localStorage.getItem('map-walk') !== '0'; } catch { return true; } });
+  const walkRef = useRef(walk);
+  walkRef.current = walk;
   const shown = list.filter(hasCoords);
   const fitKey = shown.map((p) => p.id).sort().join(',');
   const listRef = useRef(shown);
@@ -120,6 +124,13 @@ function MapCanvas({ list }: { list: Place[] }) {
       mapRef.current = map;
       map.on('load', () => {
         if (!map) return;
+        map.addSource('walk', { type: 'geojson', data: walkGeo(listRef.current) });
+        const vis = walkRef.current ? 'visible' : 'none';
+        map.addLayer({ id: 'walk-line', type: 'line', source: 'walk', layout: { visibility: vis, 'line-cap': 'round' },
+          paint: { 'line-color': '#16211E', 'line-opacity': 0.38, 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 1, 16, 2], 'line-dasharray': [1.5, 2] } });
+        map.addLayer({ id: 'walk-label', type: 'symbol', source: 'walk', minzoom: 13.5,
+          layout: { visibility: vis, 'symbol-placement': 'line-center', 'text-field': ['get', 'label'], 'text-font': ['Noto Sans Medium'], 'text-size': 12, 'text-optional': true, 'text-padding': 4 },
+          paint: { 'text-color': '#16211E', 'text-halo-color': '#FFFFFF', 'text-halo-width': 2 } });
         map.addSource('places', { type: 'geojson', data: toGeo(listRef.current) });
         map.addLayer({ id: 'places-sel', type: 'circle', source: 'places', filter: ['==', ['get', 'id'], ''],
           paint: { 'circle-radius': 16, 'circle-color': ['get', 'color'], 'circle-opacity': 0.22 } });
@@ -154,6 +165,7 @@ function MapCanvas({ list }: { list: Place[] }) {
     const map = mapRef.current;
     if (!loaded || !map) return;
     (map.getSource('places') as maplibregl.GeoJSONSource | undefined)?.setData(toGeo(shown));
+    (map.getSource('walk') as maplibregl.GeoJSONSource | undefined)?.setData(walkGeo(shown));
   }, [loaded, shown.map((p) => `${p.id}:${p.updatedAt}`).join(',')]);
   const firstFit = useRef(true);
   useEffect(() => {
@@ -168,12 +180,24 @@ function MapCanvas({ list }: { list: Place[] }) {
     if (loaded && map) map.setFilter('places-sel', ['==', ['get', 'id'], sel || '']);
   }, [loaded, sel]);
 
+  useEffect(() => {
+    const map = mapRef.current;
+    try { localStorage.setItem('map-walk', walk ? '1' : '0'); } catch { /* ok */ }
+    if (!loaded || !map) return;
+    for (const id of ['walk-line', 'walk-label']) map.setLayoutProperty(id, 'visibility', walk ? 'visible' : 'none');
+  }, [loaded, walk]);
+
   const p = sel ? shown.find((x) => x.id === sel) : undefined;
   const missing = list.length - shown.length;
   return (
     <>
       <div class="map-wrap" ref={wrapRef}>
         <div class="map-box" ref={boxRef} role="region" aria-label="Mappa dei posti" />
+        {loaded && (
+          <button type="button" class="map-walk-btn" aria-pressed={walk} aria-label={walk ? 'Nascondi i tempi a piedi' : 'Mostra i tempi a piedi tra i posti'} onClick={() => setWalk(!walk)}>
+            <Icon name="walk" size={22} stroke={2} />
+          </button>
+        )}
         {jumps.length > 1 && (
           <div class="map-jump">
             {jumps.map((j) => (
@@ -213,6 +237,33 @@ function toGeo(list: Place[]) {
       properties: { id: p.id, name: p.name, color: cssColor(CATS[p.cat]?.color || 'var(--grigio)'), visited: !!p.visited }
     }))
   };
+}
+
+// Rete a piedi: ogni posto si collega ai vicini "diretti" (grafo dei vicini relativi: a e b
+// si collegano se nessun altro posto è più vicino a entrambi). Niente ragnatele, niente incroci
+// lunghi. Tempo stimato: linea d'aria × 1,35 (le strade girano, nella medina ancora di più),
+// a 75 m al minuto, passo da turista.
+const WALK_MAX = 2500, DETOUR = 1.35, M_PER_MIN = 75;
+function walkGeo(list: Place[]) {
+  const pts = list.map((p) => ({ lat: p.lat!, lng: p.lng! }));
+  const n = pts.length;
+  const d: number[][] = Array.from({ length: n }, () => new Array(n).fill(0));
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) d[i][j] = d[j][i] = distance(pts[i], pts[j]);
+  const features = [];
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    const dij = d[i][j];
+    if (dij > WALK_MAX || dij < 15) continue; // troppo lontani, o praticamente lo stesso punto
+    let blocked = false;
+    for (let k = 0; k < n && !blocked; k++) if (k !== i && k !== j && Math.max(d[i][k], d[j][k]) < dij) blocked = true;
+    if (blocked) continue;
+    const min = Math.max(1, Math.round((dij * DETOUR) / M_PER_MIN));
+    features.push({
+      type: 'Feature' as const,
+      geometry: { type: 'LineString' as const, coordinates: [[pts[i].lng, pts[i].lat], [pts[j].lng, pts[j].lat]] },
+      properties: { min, label: `~${min} min` }
+    });
+  }
+  return { type: 'FeatureCollection' as const, features };
 }
 
 function fitTo(map: maplibregl.Map, list: Place[], animate: boolean) {
