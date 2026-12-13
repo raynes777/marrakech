@@ -6,7 +6,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { layers, namedFlavor } from '@protomaps/basemaps';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { CATS, type Place } from '../db/types';
-import { downloadMap, loadMap, mapProtocol, mapReady } from '../lib/mapdata';
+import { downloadMap, loadMap, mapProtocol, mapReady, type MapPlace } from '../lib/mapdata';
 import { online } from '../lib/device';
 import { requestPersist } from '../lib/pwa';
 import { Icon } from '../ui/Icon';
@@ -24,14 +24,14 @@ const cssColor = (v: string) => {
 const hasCoords = (p: Place) => p.lat != null && p.lng != null && Number.isFinite(p.lat) && Number.isFinite(p.lng);
 
 export function PlacesMap({ list }: { list: Place[] }) {
-  const [state, setState] = useState<'checking' | 'missing' | 'ready'>('checking');
-  useEffect(() => { mapReady().then((ok) => setState(ok ? 'ready' : 'missing')); }, []);
+  const [state, setState] = useState<'checking' | 'missing' | 'old' | 'ready'>('checking');
+  useEffect(() => { mapReady().then(setState); }, []);
   if (state === 'checking') return <p class="map-status" role="status">Apro la mappa…</p>;
-  if (state === 'missing') return <MapDownload onDone={() => setState('ready')} />;
+  if (state !== 'ready') return <MapDownload again={state === 'old'} onDone={() => setState('ready')} />;
   return <MapCanvas list={list} />;
 }
 
-function MapDownload({ onDone }: { onDone: () => void }) {
+function MapDownload({ again, onDone }: { again: boolean; onDone: () => void }) {
   const [progress, setProgress] = useState<number | null>(null);
   const start = async () => {
     setProgress(0);
@@ -47,8 +47,8 @@ function MapDownload({ onDone }: { onDone: () => void }) {
   };
   return (
     <div class="empty map-get">
-      <h2>Scarica la mappa</h2>
-      <p>Marrakech, Palmeraie e Agafay, da OpenStreetMap. Si scarica una volta, circa 9 MB, poi funziona anche in modalità aereo.</p>
+      <h2>{again ? 'Scarica la mappa nuova' : 'Scarica la mappa'}</h2>
+      <p>{again ? 'Ora c’è anche Essaouira. ' : ''}Marrakech, Agafay ed Essaouira, con la strada in mezzo, da OpenStreetMap. Si scarica una volta, circa 11 MB, poi funziona anche in modalità aereo.</p>
       {progress == null ? (
         <button type="button" class="btn btn-primary" disabled={!online.value} onClick={start}><Icon name="download" />Scarica la mappa</button>
       ) : (
@@ -68,6 +68,7 @@ function MapCanvas({ list }: { list: Place[] }) {
   const mapRef = useRef<maplibregl.Map | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [sel, setSel] = useState<string | null>(null);
+  const [jumps, setJumps] = useState<MapPlace[]>([]);
   const shown = list.filter(hasCoords);
   const fitKey = shown.map((p) => p.id).sort().join(',');
   const listRef = useRef(shown);
@@ -141,6 +142,7 @@ function MapCanvas({ list }: { list: Place[] }) {
         map.on('mousemove', 'places-dot', () => { map!.getCanvas().style.cursor = 'pointer'; });
         map.on('mouseleave', 'places-dot', () => { map!.getCanvas().style.cursor = ''; });
         fitTo(map, listRef.current, false);
+        setJumps(index.places || []);
         setLoaded(true);
       });
     }).catch(() => toast('La mappa non si apre. Prova a scaricarla di nuovo da Altro, Backup e dati.'));
@@ -172,6 +174,16 @@ function MapCanvas({ list }: { list: Place[] }) {
     <>
       <div class="map-wrap" ref={wrapRef}>
         <div class="map-box" ref={boxRef} role="region" aria-label="Mappa dei posti" />
+        {jumps.length > 1 && (
+          <div class="map-jump">
+            {jumps.map((j) => (
+              <button key={j.name} type="button" class="chip" onClick={() => {
+                setSel(null);
+                mapRef.current?.flyTo({ center: [j.at[0], j.at[1]], zoom: j.at[2], animate: !reduced(), duration: 900 });
+              }}>{j.name}</button>
+            ))}
+          </div>
+        )}
         {p && (
           <div class="map-card" role="dialog" aria-label={p.name}>
             <div class="map-card-head">

@@ -98,9 +98,9 @@ async function overpass(c: Coords, radius: number, signal?: AbortSignal) {
   return collect(c, radius, (json.elements || []).map((e) => ({ id: `osm:${e.type}/${e.id}`, tags: e.tags || {}, lat: e.lat ?? e.center?.lat, lng: e.lon ?? e.center?.lon })));
 }
 
-// Copia offline dei posti di Marrakech e Agafay (npm run pois): si carica al primo "Sono qui"
+// Copia offline dei posti di Marrakech, Agafay ed Essaouira (npm run pois): si carica al primo "Sono qui"
 // e resta nella cache dell'app, quindi funziona anche senza rete.
-interface LocalData { v: number; at: string; bbox: [number, number, number, number]; types: string[]; p: Array<[number, number, number, string]> }
+interface LocalData { v: number; at: string; boxes: Array<[number, number, number, number]>; types: string[]; p: Array<[number, number, number, string]> }
 let local: Promise<LocalData | null> | null = null;
 const loadLocal = () => (local ??= fetch(`${import.meta.env.BASE_URL}data/pois.json`)
   .then((r) => (r.ok ? r.json() as Promise<LocalData> : null))
@@ -112,8 +112,8 @@ export const localDate = async () => (await loadLocal())?.at;
 async function fromLocal(c: Coords, radius: number) {
   const d = await loadLocal();
   if (!d) return null;
-  const [s, w, n, e] = d.bbox;
-  if (c.lat < s || c.lat > n || c.lng < w || c.lng > e) return null; // fuori dalla zona scaricata
+  const inside = d.boxes.some(([s, w, n, e]) => c.lat >= s && c.lat <= n && c.lng >= w && c.lng <= e);
+  if (!inside) return null; // fuori dalle zone scaricate
   // Righe ordinate per latitudine: cerco l'inizio della fascia con una ricerca binaria.
   const dLat = Math.round((radius / 111320) * 1e5), lat0 = Math.round(c.lat * 1e5);
   let lo = 0, hi = d.p.length;

@@ -3,7 +3,9 @@
 // protocollo mrkmap://. Niente richieste alla rete mentre si usa la mappa.
 import { gunzipSync } from 'fflate';
 
-const CACHE = 'marrakech-map-v1';
+const CACHE = 'marrakech-map-v2';
+// Copie vecchie della mappa (v1: solo Marrakech): si cancellano e si riscarica la nuova.
+const OLD = ['marrakech-map-v1'];
 const BASE = new URL(`${import.meta.env.BASE_URL}map/`, location.origin).href;
 const FONTS = ['Noto Sans Regular', 'Noto Sans Medium', 'Noto Sans Italic'];
 const RANGES = ['0-255', '256-511', '768-1023', '8192-8447'];
@@ -14,14 +16,19 @@ const SMALL = [
 ];
 const url = (path: string) => new URL(path, BASE).href;
 
-export interface MapIndex { v: number; build: string; bbox: [number, number, number, number]; minzoom: number; maxzoom: number; size: number; attribution: string; tiles: Record<string, [number, number]> }
+export interface MapPlace { name: string; at: [number, number, number] }
+export interface MapIndex { v: number; build: string; bbox: [number, number, number, number]; places?: MapPlace[]; minzoom: number; maxzoom: number; size: number; attribution: string; tiles: Record<string, [number, number]> }
 
-/** La mappa è già sul telefono? */
-export async function mapReady(): Promise<boolean> {
+/** La mappa è sul telefono? 'old' se c'era solo una copia superata, ora cancellata. */
+export async function mapReady(): Promise<'ready' | 'missing' | 'old'> {
   try {
+    const keys = await caches.keys();
+    const old = keys.filter((k) => OLD.includes(k));
+    await Promise.all(old.map((k) => caches.delete(k)));
+    if (!keys.includes(CACHE)) return old.length ? 'old' : 'missing';
     const c = await caches.open(CACHE);
-    return !!(await c.match(url('index.json'))) && !!(await c.match(url('tiles.bin')));
-  } catch { return false; }
+    return (await c.match(url('index.json'))) && (await c.match(url('tiles.bin'))) ? 'ready' : 'missing';
+  } catch { return 'missing'; }
 }
 
 /** Scarica tutto; `onProgress` riceve la frazione scaricata (0–1). Scrive in cache solo a download completo. */
@@ -55,7 +62,7 @@ export async function downloadMap(onProgress: (f: number) => void, signal?: Abor
 export async function deleteMap() { data = null; await caches.delete(CACHE); }
 
 export async function mapSize(): Promise<number> {
-  try { const r = await (await caches.open(CACHE)).match(url('tiles.bin')); return r ? (await r.blob()).size : 0; } catch { return 0; }
+  try { if (!(await caches.has(CACHE))) return 0; const r = await (await caches.open(CACHE)).match(url('tiles.bin')); return r ? (await r.blob()).size : 0; } catch { return 0; }
 }
 
 let data: Promise<{ index: MapIndex; tiles: Blob }> | null = null;
