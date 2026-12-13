@@ -7,8 +7,9 @@ import { fmtDistance } from '../lib/format';
 import { distance, getPosition, myPos } from '../lib/geo';
 import { helpIfDenied } from './lochelp';
 import { arabicAddress, findPlace, lookupAddresses } from '../lib/geocode';
+import { parsePlusCode, plusRef } from '../lib/olc';
 import { hereNow } from './herenow';
-import { parseCoords, parseMapsText, placeMapsUrl, walkUrl, webUrl, type Coords } from '../lib/maps';
+import { mapsQueryUrl, parseCoords, parseMapsText, placeMapsUrl, walkUrl, webUrl, type Coords } from '../lib/maps';
 import { WebLink } from '../ui/WebLink';
 import { decodePlaces, encodePlaces, extractCode, shareCode, shareLink, type SharedPlace } from '../lib/share';
 import { Icon } from '../ui/Icon';
@@ -285,7 +286,7 @@ function PlaceForm({ p, preset, close }: { p?: Place; preset?: Partial<Place>; c
   const isNew = !p;
   const init = { ...preset, ...p };
   const formRef = useRef<HTMLFormElement | null>(null);
-  const [status, setStatus] = useState<{ msg: string; warn?: boolean } | null>(null);
+  const [status, setStatus] = useState<{ msg: string; warn?: boolean; action?: { label: string; href: string } } | null>(null);
   const [locating, setLocating] = useState(false);
 
   const setField = (name: string, value: string, onlyIfEmpty = false) => {
@@ -293,6 +294,8 @@ function PlaceForm({ p, preset, close }: { p?: Place; preset?: Partial<Place>; c
     if (el && (!onlyIfEmpty || !el.value.trim())) el.value = value;
   };
 
+  // Coordinate scritte, o un Plus Code di Google Maps ("CXQF+2V Marrakech").
+  const coordsOf = (t: string) => parseCoords(t) || parsePlusCode(t, plusRef(t, myPos.value));
   const getVal = (name: string) => formRef.current?.querySelector<HTMLInputElement>(`[name="${name}"]`)?.value.trim() || '';
   const catTouched = useRef(false);
   const setCat = (c: CatId) => { const el = formRef.current?.querySelector<HTMLInputElement>(`input[name="cat"][value="${c}"]`); if (el) el.checked = true; };
@@ -308,7 +311,8 @@ function PlaceForm({ p, preset, close }: { p?: Place; preset?: Partial<Place>; c
     const ac = new AbortController();
     fillAbort.current = ac;
     const name = getVal('name');
-    let c: Coords | null = parseCoords(getVal('coords'));
+    let c: Coords | null = coordsOf(getVal('coords'));
+    if (c && !parseCoords(getVal('coords'))) setField('coords', `${c.lat}, ${c.lng}`);
     const said: string[] = [];
     let arName: string | undefined;
     setFilling(true);
@@ -318,7 +322,11 @@ function PlaceForm({ p, preset, close }: { p?: Place; preset?: Partial<Place>; c
         setStatus({ msg: `Cerco “${name}”…` });
         const f = await findPlace(name, myPos.value, ac.signal);
         if (ac.signal.aborted) return;
-        if (!f) { setStatus({ msg: `Non trovo “${name}” su OpenStreetMap. Se sei lì tocca “Qui”, oppure incolla le coordinate da Maps.`, warn: true }); return; }
+        if (!f) {
+          setStatus({ msg: `“${name}” non è su OpenStreetMap. Aprilo in Google Maps, copia il Plus Code (tipo CXQF+2V Marrakech, nella scheda del posto) e incollalo ${isNew ? 'nel riquadro in alto' : 'in Coordinate'}. Oppure, se sei lì, tocca “Qui”.`, warn: true,
+            action: { label: 'Cerca in Google Maps', href: mapsQueryUrl(`${name}, Marocco`) } });
+          return;
+        }
         c = { lat: f.lat, lng: f.lng };
         arName = f.ar;
         setField('coords', `${f.lat}, ${f.lng}`);
@@ -356,7 +364,10 @@ function PlaceForm({ p, preset, close }: { p?: Place; preset?: Partial<Place>; c
   const applyPaste = (text: string) => {
     clearTimeout(fillTimer.current);
     if (!text.trim()) { setStatus(null); return; }
-    const r = parseMapsText(text);
+    // Un Plus Code ha già la posizione: lo tolgo dal testo, così non diventa il nome.
+    const pc = parsePlusCode(text, plusRef(text, myPos.value));
+    const r = parseMapsText(pc ? text.replace(/[23456789CFGHJMPQRVWX]{2,8}\+[23456789CFGHJMPQRVWX]{2,7}[^\n]*/i, '') : text);
+    if (pc && !r.coords) r.coords = pc;
     if (r.name) setField('name', r.name, !isNew);
     if (r.address) setField('address', r.address, true);
     if (r.link) setField('link', r.link);
@@ -367,7 +378,7 @@ function PlaceForm({ p, preset, close }: { p?: Place; preset?: Partial<Place>; c
         : { msg: 'Non riconosco questo testo. Incolla quello che condivide Google Maps.', warn: true });
       return;
     }
-    setStatus({ msg: r.coords ? 'Trovate le coordinate.' : `Trovato il nome. Cerco la posizione…` });
+    setStatus({ msg: pc ? 'Plus Code letto: posizione trovata.' : r.coords ? 'Trovate le coordinate.' : `Trovato il nome. Cerco la posizione…` });
     // Aspetto che l'incolla sia finito, poi completo da solo.
     fillTimer.current = setTimeout(() => autoFill(true), 500);
   };
@@ -399,8 +410,8 @@ function PlaceForm({ p, preset, close }: { p?: Place; preset?: Partial<Place>; c
         submit={isNew ? 'Salva il posto' : 'Salva le modifiche'}
         onSubmit={async (form) => {
           const f = readForm(form);
-          const c = parseCoords(f.str('coords'));
-          if (f.str('coords') && !c) { setStatus({ msg: 'Le coordinate non sono valide. Scrivile come 31.6295, -7.9811 oppure svuota il campo.', warn: true }); return; }
+          const c = coordsOf(f.str('coords'));
+          if (f.str('coords') && !c) { setStatus({ msg: 'Le coordinate non sono valide. Scrivile come 31.6295, -7.9811 o incolla un Plus Code, oppure svuota il campo.', warn: true }); return; }
           if (f.str('web') && !webUrl(f.str('web'))) { setStatus({ msg: 'Il link del sito non è valido. Incollalo intero, per esempio instagram.com/nomeposto, oppure svuota il campo.', warn: true }); return; }
           const now = Date.now();
           await save<Place>({
@@ -423,7 +434,7 @@ function PlaceForm({ p, preset, close }: { p?: Place; preset?: Partial<Place>; c
       >
         {isNew && (
           <div class="paste-box">
-            <Field label="Da Google Maps" id="pl-paste" hint="In Maps tocca Condividi, poi Copia, e incolla qui.">
+            <Field label="Da Google Maps" id="pl-paste" hint="In Maps tocca Condividi, poi Copia, e incolla qui. Va bene anche il Plus Code del posto.">
               <textarea
                 id="pl-paste" name="paste" class="textarea" rows={2} data-autofocus
                 placeholder="Incolla il link o il testo condiviso"
@@ -436,7 +447,7 @@ function PlaceForm({ p, preset, close }: { p?: Place; preset?: Partial<Place>; c
               )}
               <button type="button" class="btn btn-secondary btn-small btn-grow" onClick={useHere} disabled={locating}><Icon name="here" size={18} />{locating ? 'Cerco…' : 'Qui'}</button>
             </div>
-            {status && <p class={`paste-status${status.warn ? ' is-warn' : ''}`} role="status"><Icon name={status.warn ? 'info' : 'check'} size={18} />{status.msg}</p>}
+            {status && <p class={`paste-status${status.warn ? ' is-warn' : ''}`} role="status"><Icon name={status.warn ? 'info' : 'check'} size={18} /><span>{status.msg}{status.action && <> <a href={status.action.href} target="_blank" rel="noopener">{status.action.label}</a></>}</span></p>}
           </div>
         )}
         <Field label="Nome" id="pl-name">
@@ -445,7 +456,7 @@ function PlaceForm({ p, preset, close }: { p?: Place; preset?: Partial<Place>; c
         <button type="button" class="link-btn fill-btn" onClick={() => autoFill()} disabled={filling}>
           <Icon name="search" size={18} stroke={2} />{filling ? 'Cerco…' : 'Trova posizione e indirizzi'}
         </button>
-        {!isNew && status && <p class={`paste-status${status.warn ? ' is-warn' : ''}`} role="status"><Icon name={status.warn ? 'info' : 'check'} size={18} />{status.msg}</p>}
+        {!isNew && status && <p class={`paste-status${status.warn ? ' is-warn' : ''}`} role="status"><Icon name={status.warn ? 'info' : 'check'} size={18} /><span>{status.msg}{status.action && <> <a href={status.action.href} target="_blank" rel="noopener">{status.action.label}</a></>}</span></p>}
         <div class="field" style={{ marginTop: '16px' }}>
           <span class="field-label" id="pl-cat">Categoria</span>
           <div class="seg" role="radiogroup" aria-labelledby="pl-cat" onChange={() => { catTouched.current = true; }}>
@@ -469,7 +480,7 @@ function PlaceForm({ p, preset, close }: { p?: Place; preset?: Partial<Place>; c
         <div class="coords-line" style={{ marginTop: '16px' }}>
           <Field label="Coordinate" id="pl-coords">
             <input id="pl-coords" name="coords" class="input" inputMode="decimal" autoComplete="off"
-              defaultValue={init.lat != null && init.lng != null ? `${init.lat}, ${init.lng}` : ''} placeholder="31.6295, -7.9811" />
+              defaultValue={init.lat != null && init.lng != null ? `${init.lat}, ${init.lng}` : ''} placeholder="31.6295, -7.9811 o CXQF+2V" />
           </Field>
           {!isNew && <button type="button" class="btn btn-secondary btn-small" onClick={useHere} disabled={locating} style={{ minHeight: '48px' }}><Icon name="here" size={18} />Qui</button>}
         </div>

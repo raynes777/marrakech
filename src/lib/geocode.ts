@@ -12,7 +12,7 @@ const MARRAKECH: Coords = { lat: 31.6295, lng: -7.9891 };
 // Dove ha senso cercare: Marrakech, Agafay, Essaouira e la strada in mezzo, larghi.
 const REGION = { s: 30.9, w: -10.2, n: 32.1, e: -7.3 };
 const inRegion = (c: Coords) => c.lat >= REGION.s && c.lat <= REGION.n && c.lng >= REGION.w && c.lng <= REGION.e;
-const ARABIC = /[؀-ۿ]/;
+const ARABIC = /[\u0621-\u064A]/; // lettere arabe (non la sola virgola araba)
 
 /** Trova la posizione di un posto dal nome. `near`: dove sei, per scegliere tra omonimi. */
 export async function findPlace(name: string, near?: Coords | null, signal?: AbortSignal): Promise<Found | null> {
