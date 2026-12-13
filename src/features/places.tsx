@@ -159,7 +159,7 @@ export function PlacesView() {
 function PlaceRow({ p, d }: { p: Place; d: number | null }) {
   const open = openId.value === p.id;
   const dist = d != null ? fmtDistance(d) : null;
-  const meta = [p.visited ? 'Visto' : CATS[p.cat]?.label, p.address].filter(Boolean).join(' · ');
+  const meta = p.visited ? 'Visto' : CATS[p.cat]?.label;
   return (
     <li class={`row${p.visited ? ' is-muted' : ''}`}>
       <div class="row-head">
@@ -168,6 +168,7 @@ function PlaceRow({ p, d }: { p: Place; d: number | null }) {
         <span class="row-text">
           <span class="row-title" style={{ display: 'block' }}>{p.name}</span>
           {meta && <span class="row-meta" style={{ display: 'block' }}>{meta}</span>}
+          {p.address && <span class="row-meta row-addr" style={{ display: 'block' }}>{p.address}</span>}
         </span>
         {dist && <span class="row-dist">{dist.value}<small>{dist.unit}</small></span>}
       </button>

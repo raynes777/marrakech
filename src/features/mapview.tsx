@@ -214,7 +214,8 @@ function MapCanvas({ list }: { list: Place[] }) {
               <span class={`stamp${p.visited ? ' is-hollow' : ''}`} style={{ '--c': CATS[p.cat]?.color }} />
               <div class="grow">
                 <p class="row-title">{p.name}</p>
-                <p class="row-meta">{[p.visited ? 'Visto' : CATS[p.cat]?.label, p.address].filter(Boolean).join(' · ')}</p>
+                <p class="row-meta">{p.visited ? 'Visto' : CATS[p.cat]?.label}</p>
+                {p.address && <p class="row-meta row-addr">{p.address}</p>}
               </div>
               <FavButton p={p} />
               <button type="button" class="icon-btn" aria-label="Chiudi la scheda" onClick={() => setSel(null)}><Icon name="close" size={20} /></button>

@@ -588,3 +588,4 @@ dialog.screen::backdrop { background: var(--inchiostro); }
 .fill-btn { margin-top: 4px; min-height: 44px; }
 .fill-btn + .paste-status { margin-top: 0; }
 .paste-status a { color: var(--majorelle); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.row-meta.row-addr { margin-top: 0; }
