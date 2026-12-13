@@ -18,20 +18,56 @@ export const SEED_SOS: Array<{ label: string; number: string; notes: string }> =
   { label: 'Blocco carte', number: '', notes: 'Trovi il numero sul retro della carta o nell’app della banca.' }
 ];
 
-export const SEED_PACK: string[] = [
-  'Passaporto valido',
-  'Carte di pagamento e un po’ di contanti in euro',
-  'Giacca o piumino leggero per la sera',
-  'Maglione o pile',
-  'Scarpe comode e chiuse per la medina',
-  'Sciarpa o foulard',
-  'Occhiali da sole e crema solare',
-  'Farmaci personali e fermenti lattici',
-  'Salviette e gel igienizzante',
-  'Power bank e cavi',
-  'Adattatore se hai spine italiane a tre poli in linea (le prese sono di tipo C ed E)',
-  'Borsa ripiegabile per gli acquisti',
-  'Spazio libero in valigia per i souvenir'
+// Lista bagagli per uno zaino da 40×28×20 cm a testa (circa 22 litri), dicembre.
+// `from`: indice della voce nella prima lista (seed-pack-N), che viene convertita mantenendo la spunta.
+export const PACK_GROUPS: Array<{ id: string; label: string; note?: string }> = [
+  { id: 'addosso', label: 'Addosso in aereo', note: 'Le cose più ingombranti: nello zaino non entrano.' },
+  { id: 'zaino', label: 'Nello zaino' },
+  { id: 'liquidi', label: 'Liquidi', note: 'Massimo 100 ml a flacone, tutti in una busta trasparente da 1 litro.' },
+  { id: 'salute', label: 'Salute', note: 'Compresse e bustine occupano meno dei flaconi. Sui farmaci chiedi al medico o al farmacista.' },
+  { id: 'documenti', label: 'Documenti, soldi e telefono' },
+  { id: 'sapere', label: 'Da sapere' }
+];
+
+export const SEED_PACK: Array<{ slug: string; group: string; text: string; from?: number }> = [
+  { slug: 'piumino', group: 'addosso', text: 'Piumino o giacca calda per la sera', from: 2 },
+  { slug: 'pile', group: 'addosso', text: 'Maglione o pile', from: 3 },
+  { slug: 'scarpe', group: 'addosso', text: 'Scarpe comode e chiuse per la medina', from: 4 },
+  { slug: 'sciarpa', group: 'addosso', text: 'Sciarpa o foulard', from: 5 },
+
+  { slug: 'cambi', group: 'zaino', text: '3–4 cambi: il resto si lava al riad' },
+  { slug: 'termico', group: 'zaino', text: 'Strato termico (maglia e leggings) e calze pesanti per la notte' },
+  { slug: 'berretto', group: 'zaino', text: 'Berretto e guanti leggeri per la notte ad Agafay' },
+  { slug: 'costume', group: 'zaino', text: 'Costume e infradito per hammam e spa' },
+  { slug: 'occhiali', group: 'zaino', text: 'Occhiali da sole', from: 6 },
+  { slug: 'powerbank', group: 'zaino', text: 'Power bank e cavi', from: 9 },
+  { slug: 'adattatore', group: 'zaino', text: 'Adattatore se hai spine italiane a tre poli in linea (le prese sono di tipo C ed E)', from: 10 },
+  { slug: 'tappi', group: 'zaino', text: 'Tappi per le orecchie: la preghiera dell’alba si sente bene' },
+  { slug: 'fazzoletti', group: 'zaino', text: 'Fazzoletti di carta: nei bagni spesso la carta manca' },
+  { slug: 'borsa', group: 'zaino', text: 'Borsa ripiegabile per acquisti e souvenir', from: 11 },
+
+  { slug: 'busta', group: 'liquidi', text: 'Busta trasparente da 1 litro' },
+  { slug: 'crema', group: 'liquidi', text: 'Crema solare da viaggio' },
+  { slug: 'idratante', group: 'liquidi', text: 'Burrocacao e crema idratante: l’aria è secca' },
+  { slug: 'gel', group: 'liquidi', text: 'Salviette e gel igienizzante', from: 8 },
+
+  { slug: 'farmaci', group: 'salute', text: 'Farmaci personali, con la ricetta', from: 7 },
+  { slug: 'fermenti', group: 'salute', text: 'Fermenti lattici' },
+  { slug: 'antidiarroico', group: 'salute', text: 'Antidiarroico e sali reidratanti in bustine' },
+  { slug: 'antidolorifico', group: 'salute', text: 'Antidolorifico e antifebbre' },
+  { slug: 'antistaminico', group: 'salute', text: 'Antistaminico' },
+  { slug: 'cerotti', group: 'salute', text: 'Cerotti, disinfettante e cerotti per vesciche' },
+  { slug: 'malauto', group: 'salute', text: 'Contro il mal d’auto, per le strade verso Agafay' },
+
+  { slug: 'passaporto', group: 'documenti', text: 'Passaporto valido almeno 6 mesi dall’arrivo, con una pagina libera', from: 0 },
+  { slug: 'carte', group: 'documenti', text: 'Carte di pagamento e contanti in euro, banconote integre', from: 1 },
+  { slug: 'assicurazione', group: 'documenti', text: 'Assicurazione sanitaria di viaggio: la tessera sanitaria europea qui non vale' },
+  { slug: 'esim', group: 'documenti', text: 'eSIM o SIM marocchina: il Marocco è fuori dal roaming UE' },
+  { slug: 'mappe', group: 'documenti', text: 'Mappe offline di Marrakech scaricate in Google Maps' },
+
+  { slug: 'dirham', group: 'sapere', text: 'I dirham si cambiano o si prelevano all’arrivo, non in Italia' },
+  { slug: 'ritorno', group: 'sapere', text: 'Souvenir ingombranti: prenota online un bagaglio per il ritorno' },
+  { slug: 'drone', group: 'sapere', text: 'Niente drone: senza autorizzazione la dogana lo trattiene fino alla partenza' }
 ];
 
 // Posti noti della medina e dintorni. Le coordinate sono indicative (servono per "Vicino a me");

@@ -38,7 +38,7 @@ export async function load() {
 
 // 1: emergenze e bagagli. 2: posti noti. 3: il nostro riad (posto e scheda per il tassista).
 // 4: note del riad corrette (tolto il riferimento al Café Clock).
-const SEED_V = 6;
+const SEED_V = 7;
 const seedLevel = () => settings.value.seedV ?? (settings.value.seeded ? 1 : 0);
 
 /** Aggiunge solo i gruppi di dati iniziali più nuovi di `from`: una voce cancellata non torna. */
@@ -49,7 +49,7 @@ async function seed(from = 0) {
   const have = new Set(records.value.map((r) => r.id));
   const recs: AnyRecord[] = [
     ...SEED_SOS.map((s, i): Sos => ({ id: `seed-sos-${i}`, kind: 'sos', createdAt: t, updatedAt: t, order: i, ...s })),
-    ...SEED_PACK.map((text, i): Pack => ({ id: `seed-pack-${i}`, kind: 'pack', createdAt: t, updatedAt: t, order: i, text, done: false }))
+    ...SEED_PACK.map((x, i): Pack => ({ id: `seed-pk-${x.slug}`, kind: 'pack', createdAt: t, updatedAt: t, order: i, group: x.group, text: x.text, done: false }))
   ].filter(() => from < 1);
   recs.push(...SEED_PLACES.filter(() => from < 2).map(({ slug, address, notes, ...p }): Place => ({
     id: `seed-place-${slug}`, kind: 'place', createdAt: t, updatedAt: t, ...p,
@@ -77,11 +77,28 @@ async function seed(from = 0) {
       if (r.id === 'seed-taxi-riad' && from < 5) fixes.push({ ...r, notes: SEED_RIAD.taxiNotes } as Taxi);
     }
   }
+  // 7: lista bagagli in sezioni. Le voci della prima lista diventano quelle nuove tenendo la spunta;
+  // quelle senza corrispondenza spariscono; una voce eliminata dall'utente non torna.
+  const drop: string[] = [];
+  if (from >= 1 && from < 7) {
+    const byId = new Map(records.value.map((r) => [r.id, r]));
+    for (let i = 0; i < 13; i++) {
+      const old = byId.get(`seed-pack-${i}`) as Pack | undefined;
+      if (!old) continue;
+      const k = SEED_PACK.findIndex((x) => x.from === i);
+      if (k < 0) { drop.push(old.id); continue; }
+      fixes.push({ ...old, text: SEED_PACK[k].text, group: SEED_PACK[k].group, order: k, updatedAt: Date.now() } as Pack);
+    }
+    recs.push(...SEED_PACK.map((x, i): Pack | null => x.from != null ? null
+      : { id: `seed-pk-${x.slug}`, kind: 'pack', createdAt: t, updatedAt: t, order: i, group: x.group, text: x.text, done: false })
+      .filter((x): x is Pack => !!x));
+  }
   const fresh = recs.filter((r) => !have.has(r.id) && !(r.kind === 'place' && names.has(norm(r.name)))
     && !(r.kind === 'taxi' && taxiNames.has(norm(r.name))));
   await DB.putMany([...fresh, ...fixes]);
   const fixed = new Map(fixes.map((r) => [r.id, r]));
   records.value = [...records.value.map((r) => fixed.get(r.id) || r), ...fresh];
+  for (const id of drop) await remove(id);
   await saveSettings({ seeded: true, seedV: SEED_V });
 }
 

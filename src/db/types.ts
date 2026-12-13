@@ -98,6 +98,7 @@ export interface Pack extends Base {
   text: string;
   done?: boolean;
   order?: number;
+  group?: string; // sezione della lista (PACK_GROUPS); vuota = voce aggiunta a mano
 }
 
 /** Diario: dove siamo stati e quando, salvato col pulsante "Sono qui". */

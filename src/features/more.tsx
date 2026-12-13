@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { packList, remove, save, saveSettings, settings, sosList, taxis, uid, wipeAll } from '../db/store';
 import { SOS_VERIFIED_ON } from '../db/seed';
 import type { Pack, Sos } from '../db/types';
+import { PACK_GROUPS } from '../db/seed';
 import { makeBackup, readBackup, restoreBackup } from '../lib/backup';
 import { isIOS, isStandalone } from '../lib/device';
 import { fmtRange, fmtSize, num, telHref } from '../lib/format';
@@ -157,6 +158,12 @@ function editSos(s?: Sos) {
 function PackPage() {
   const list = [...packList.value].sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.createdAt - b.createdAt);
   const done = list.filter((p) => p.done).length;
+  // Sezioni nell'ordine della lista; le voci aggiunte a mano (o di sezioni sconosciute) vanno in fondo.
+  const known = new Set(PACK_GROUPS.map((g) => g.id));
+  const sections = [
+    ...PACK_GROUPS.map((g) => ({ ...g, items: list.filter((p) => p.group === g.id) })),
+    { id: 'mie', label: 'Le mie voci', note: undefined as string | undefined, items: list.filter((p) => !p.group || !known.has(p.group)) }
+  ].filter((g) => g.items.length);
   const inputRef = useRef<HTMLInputElement>(null);
   const add = async (e: Event) => {
     e.preventDefault();
@@ -174,22 +181,31 @@ function PackPage() {
       <form class="toolbar" onSubmit={add} style={{ marginBottom: 14 }}>
         <label class="search" style={{ color: 'var(--inchiostro)' }}>
           <span class="visually-hidden">Nuova voce</span>
-          <input ref={inputRef} class="search-input" placeholder="Aggiungi una voce" enterKeyHint="done" autoComplete="off" />
+          <input ref={inputRef} class="search-input" placeholder="Aggiungi una voce tua" enterKeyHint="done" autoComplete="off" />
         </label>
         <button type="submit" class="icon-btn is-filled" aria-label="Aggiungi"><Icon name="plus" stroke={2} /></button>
       </form>
-      <div>
-        {list.map((p) => (
-          <div key={p.id} class={`pack-row${p.done ? ' is-done' : ''}`}>
-            <label class="check-row">
-              <input type="checkbox" class="check-input" checked={!!p.done} onChange={() => save({ ...p, done: !p.done })} />
-              <span class="check-box" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></span>
-              <span>{p.text}</span>
-            </label>
-            <button type="button" class="icon-btn" aria-label={`Togli “${p.text}”`} onClick={() => remove(p.id)}><Icon name="close" size={18} /></button>
-          </div>
-        ))}
-      </div>
+      {sections.map((g) => {
+        const n = g.items.filter((p) => p.done).length;
+        return (
+          <section key={g.id} class="pack-group">
+            <h2 class="section-title">{g.label} · {n} di {g.items.length}</h2>
+            {g.note && <p class="pack-note">{g.note}</p>}
+            <div>
+              {g.items.map((p) => (
+                <div key={p.id} class={`pack-row${p.done ? ' is-done' : ''}`}>
+                  <label class="check-row">
+                    <input type="checkbox" class="check-input" checked={!!p.done} onChange={() => save({ ...p, done: !p.done })} />
+                    <span class="check-box" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></span>
+                    <span>{p.text}</span>
+                  </label>
+                  <button type="button" class="icon-btn" aria-label={`Togli “${p.text}”`} onClick={() => remove(p.id)}><Icon name="close" size={18} /></button>
+                </div>
+              ))}
+            </div>
+          </section>
+        );
+      })}
       {done > 0 && (
         <button type="button" class="btn btn-secondary btn-block" style={{ marginTop: 18 }} onClick={async () => {
           for (const p of list) if (p.done) await save({ ...p, done: false });

@@ -343,6 +343,9 @@ button.act-place { border: 0; background: none; padding: 0; font: inherit; font-
 .call { flex: none; height: 44px; padding: 0 14px; border-radius: 22px; background: var(--zellige); color: #fff; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; font-weight: 500; font-size: 15px; transition: transform 140ms var(--ease-out); }
 .call:active { transform: scale(0.96); }
 
+.pack-group .section-title { margin-top: 22px; }
+.pack-group:first-of-type .section-title { margin-top: 4px; }
+.pack-note { font-size: 14px; color: var(--grigio); margin: -2px 0 8px; }
 .pack-row { display: flex; align-items: center; gap: 4px; border-top: 1px solid var(--filetto); }
 .pack-row:last-child { border-bottom: 1px solid var(--filetto); }
 .pack-row .check-row { flex: 1; padding: 10px 0; min-height: 52px; }
