@@ -2,7 +2,8 @@ import { signal } from '@preact/signals';
 import { docs, places, plans, remove, save, settings, uid, visits } from '../db/store';
 import { DOC_CATS, type Doc, type DocCat, type Plan, type Visit } from '../db/types';
 import { dayDiff, fmtDayLong, fmtDayNum, fmtRange, fmtWeekdayShort, todayISO, tripDays } from '../lib/format';
-import { placeMapsUrl } from '../lib/maps';
+import { placeMapsUrl, webUrl } from '../lib/maps';
+import { WebLink } from '../ui/WebLink';
 import { Icon } from '../ui/Icon';
 import { Check, Field, SheetForm, readForm } from '../ui/fields';
 import { confirmSheet, openSheet, toast } from '../ui/overlay';
@@ -159,6 +160,7 @@ function ActivityRow({ p }: { p: Plan }) {
             <Icon name="doc" size={15} stroke={2} /><span>{d.title}</span>
           </button>
         ))}
+        <WebLink url={p.web} />
         {p.notes && <p class="act-notes">{p.notes}</p>}
       </div>
       <button type="button" class="tick" aria-pressed={!!p.done} aria-label={p.done ? `Segna “${p.title}” come da fare` : `Segna “${p.title}” come fatto`}
@@ -191,11 +193,12 @@ export function editPlan(p?: Plan, day?: string) {
         )}
         onSubmit={async (form) => {
           const f = readForm(form);
+          if (f.str('web') && !webUrl(f.str('web'))) { toast('Il link non è valido. Incollalo intero, oppure svuota il campo.'); (form.elements.namedItem('web') as HTMLInputElement | null)?.focus(); return; }
           if (f.str('end') && !f.str('time')) { toast('Metti anche l’ora di inizio, oppure togli la fine.'); (form.elements.namedItem('time') as HTMLInputElement | null)?.focus(); return; }
           const now = Date.now();
           await save<Plan>({
             id: p?.id || uid(), kind: 'plan', createdAt: p?.createdAt || now, updatedAt: now,
-            title: f.str('title'), date: f.str('date'), time: f.str('time'), end: f.str('time') ? f.str('end') : '', placeId: f.str('placeId'), docIds: f.all('docIds'), notes: f.str('notes'), done: f.bool('done')
+            title: f.str('title'), date: f.str('date'), time: f.str('time'), end: f.str('time') ? f.str('end') : '', placeId: f.str('placeId'), docIds: f.all('docIds'), web: webUrl(f.str('web')), notes: f.str('notes'), done: f.bool('done')
           });
           close();
           toast(isNew ? 'Attività salvata' : 'Modifiche salvate');
@@ -246,6 +249,9 @@ export function editPlan(p?: Plan, day?: string) {
             <p class="field-hint">Carica biglietti e prenotazioni in Documenti per collegarli qui.</p>
           </div>
         )}
+        <Field label="Link" id="pl-web" hint="Facoltativo. Biglietti online, sito, post Instagram.">
+          <input id="pl-web" name="web" class="input" type="text" inputMode="url" defaultValue={p?.web || ''} placeholder="https://…" autoComplete="off" autoCapitalize="off" spellcheck={false} />
+        </Field>
         <Field label="Note" id="pl-notes">
           <textarea id="pl-notes" name="notes" class="textarea" rows={2} defaultValue={p?.notes || ''} placeholder="Orari, con chi, cosa portare…" />
         </Field>

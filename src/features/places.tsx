@@ -5,7 +5,8 @@ import { CATS, CAT_IDS, type CatId, type Place } from '../db/types';
 import { copyText, isIOS, isStandalone } from '../lib/device';
 import { fmtDistance } from '../lib/format';
 import { distance, getPosition, myPos } from '../lib/geo';
-import { parseCoords, parseMapsText, placeMapsUrl, walkUrl, webLabel, webUrl } from '../lib/maps';
+import { parseCoords, parseMapsText, placeMapsUrl, walkUrl, webUrl } from '../lib/maps';
+import { WebLink } from '../ui/WebLink';
 import { decodePlaces, encodePlaces, extractCode, shareCode, shareLink, type SharedPlace } from '../lib/share';
 import { Icon } from '../ui/Icon';
 import { Check, Field, SheetForm, readForm } from '../ui/fields';
@@ -163,12 +164,6 @@ export function PlaceDetail({ p }: { p: Place }) {
       </div>
     </>
   );
-}
-
-function WebLink({ url }: { url?: string }) {
-  const href = webUrl(url);
-  if (!href) return null;
-  return <a class="act-place act-web" href={href} target="_blank" rel="noopener noreferrer"><Icon name="link" size={16} /><span>{webLabel(href)}</span></a>;
 }
 
 function rowMenu(p: Place) {

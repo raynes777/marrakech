@@ -41,6 +41,7 @@ export interface Plan extends Base {
   end?: string; // HH:MM, facoltativa; prima dell'inizio = finisce dopo mezzanotte
   placeId?: string;
   docIds?: string[]; // documenti collegati (biglietti, prenotazioni)
+  web?: string; // link facoltativo: biglietti online, sito, post Instagram
   notes?: string;
   done?: boolean;
 }
