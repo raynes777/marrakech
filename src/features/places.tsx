@@ -5,7 +5,7 @@ import { CATS, CAT_IDS, type CatId, type Place } from '../db/types';
 import { copyText, isIOS, isStandalone } from '../lib/device';
 import { fmtDistance } from '../lib/format';
 import { distance, getPosition, myPos } from '../lib/geo';
-import { parseCoords, parseMapsText, placeMapsUrl, walkUrl } from '../lib/maps';
+import { parseCoords, parseMapsText, placeMapsUrl, walkUrl, webLabel, webUrl } from '../lib/maps';
 import { decodePlaces, encodePlaces, extractCode, shareCode, shareLink, type SharedPlace } from '../lib/share';
 import { Icon } from '../ui/Icon';
 import { Check, Field, SheetForm, readForm } from '../ui/fields';
@@ -154,6 +154,7 @@ export function PlaceDetail({ p }: { p: Place }) {
     <>
       {p.addressAr && <p class="row-ar ar" lang="ar" dir="rtl">{p.addressAr}</p>}
       {p.notes && <p class="row-notes">{p.notes}</p>}
+      <WebLink url={p.web} />
       <div class="actions">
         <a class="act" href={placeMapsUrl(p)} target="_blank" rel="noopener"><Icon name="pin" size={18} class="ic-blue" /><span>Maps</span></a>
         <a class="act" href={walkUrl(p)} target="_blank" rel="noopener"><Icon name="walk" size={18} class="ic-green" /><span>A piedi</span></a>
@@ -162,6 +163,12 @@ export function PlaceDetail({ p }: { p: Place }) {
       </div>
     </>
   );
+}
+
+function WebLink({ url }: { url?: string }) {
+  const href = webUrl(url);
+  if (!href) return null;
+  return <a class="act-place act-web" href={href} target="_blank" rel="noopener noreferrer"><Icon name="link" size={16} /><span>{webLabel(href)}</span></a>;
 }
 
 function rowMenu(p: Place) {
@@ -258,11 +265,12 @@ function PlaceForm({ p, preset, close }: { p?: Place; preset?: Partial<Place>; c
           const f = readForm(form);
           const c = parseCoords(f.str('coords'));
           if (f.str('coords') && !c) { setStatus({ msg: 'Le coordinate non sono valide. Scrivile come 31.6295, -7.9811 oppure svuota il campo.', warn: true }); return; }
+          if (f.str('web') && !webUrl(f.str('web'))) { setStatus({ msg: 'Il link del sito non è valido. Incollalo intero, per esempio instagram.com/nomeposto, oppure svuota il campo.', warn: true }); return; }
           const now = Date.now();
           await save<Place>({
             ...(p || {}),
             id: p?.id || uid(), kind: 'place', createdAt: p?.createdAt || now, updatedAt: now,
-            name: f.str('name'), cat: (f.str('cat') as CatId) || 'vedere', link: f.str('link'),
+            name: f.str('name'), cat: (f.str('cat') as CatId) || 'vedere', link: f.str('link'), web: webUrl(f.str('web')),
             lat: c ? c.lat : null, lng: c ? c.lng : null,
             address: f.str('address'), addressAr: f.str('addressAr'), notes: f.str('notes'), visited: f.bool('visited')
           });
@@ -328,6 +336,9 @@ function PlaceForm({ p, preset, close }: { p?: Place; preset?: Partial<Place>; c
         {!isNew && status && <p class={`paste-status${status.warn ? ' is-warn' : ''}`} role="status" style={{ marginTop: 8 }}>{status.msg}</p>}
         <Field label="Link di Google Maps" id="pl-link">
           <input id="pl-link" name="link" class="input" type="url" inputMode="url" defaultValue={init.link || ''} placeholder="https://maps.app.goo.gl/…" autoComplete="off" />
+        </Field>
+        <Field label="Sito o Instagram" id="pl-web" hint="Facoltativo. Il sito del posto o il post in cui l’avete trovato.">
+          <input id="pl-web" name="web" class="input" type="text" inputMode="url" defaultValue={init.web || ''} placeholder="instagram.com/…" autoComplete="off" autoCapitalize="off" spellcheck={false} />
         </Field>
         <div style={{ marginTop: 12 }}><Check name="visited" label="Visto" checked={!!init.visited} /></div>
       </SheetForm>

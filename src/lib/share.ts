@@ -3,7 +3,7 @@
 // Si condivide come link "#import=…" o come codice "MRK1.…".
 import type { Place } from '../db/types';
 
-const SHARE_FIELDS = ['id', 'name', 'cat', 'link', 'lat', 'lng', 'address', 'addressAr', 'notes', 'updatedAt'] as const;
+const SHARE_FIELDS = ['id', 'name', 'cat', 'link', 'web', 'lat', 'lng', 'address', 'addressAr', 'notes', 'updatedAt'] as const;
 export type SharedPlace = Pick<Place, (typeof SHARE_FIELDS)[number]>;
 
 function toB64url(bytes: Uint8Array) {

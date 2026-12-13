@@ -259,7 +259,10 @@ h1, h2, h3, p { margin: 0; }
 .act-row.is-done .act-time { color: var(--grigio); }
 .act-place { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; font-size: 14px; color: var(--majorelle); text-decoration: none; }
 button.act-place { border: 0; background: none; padding: 0; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
-.act-doc { display: flex; width: fit-content; max-width: 100%; }
+.act-doc, .act-web { display: flex; width: fit-content; max-width: 100%; }
+.act-web { margin-top: 2px; }
+.act-web > span { overflow-wrap: anywhere; }
+.act-web:focus-visible { outline: 3px solid var(--majorelle); outline-offset: 2px; border-radius: 4px; }
 .act-doc > span { overflow-wrap: anywhere; }
 .act-doc:focus-visible { outline: 3px solid var(--majorelle); outline-offset: 2px; border-radius: 4px; }
 /* Diario e "Sono qui" */

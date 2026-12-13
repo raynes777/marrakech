@@ -23,6 +23,8 @@ export interface Place extends Base {
   name: string;
   cat: CatId;
   link?: string;
+  /** Sito del posto, profilo o post Instagram in cui l'avete trovato. */
+  web?: string;
   lat?: number | null;
   lng?: number | null;
   address?: string;

@@ -59,8 +59,35 @@ const parseOnlyCoords = (l: string) => /^-?\d{1,2}(\.\d+)?\s*,\s*-?\d{1,3}(\.\d+
 export const mapsSearchUrl = (c: Coords) => `https://www.google.com/maps/search/?api=1&query=${c.lat},${c.lng}`;
 export const mapsQueryUrl = (q: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
 
+/** Link web sicuro: solo http e https; "instagram.com/x" diventa "https://instagram.com/x". Vuoto se non è un link. */
+export function webUrl(raw?: string) {
+  const s = (raw || '').trim();
+  if (!s) return '';
+  try {
+    const u = new URL(/^[a-z][a-z0-9+.-]*:/i.test(s) ? s : `https://${s.replace(/^\/+/, '')}`);
+    return (u.protocol === 'https:' || u.protocol === 'http:') && u.hostname.includes('.') ? u.href : '';
+  } catch { return ''; }
+}
+
+const SITES: Record<string, string> = {
+  'instagram.com': 'Instagram', 'instagr.am': 'Instagram', 'tiktok.com': 'TikTok', 'facebook.com': 'Facebook', 'fb.com': 'Facebook',
+  'youtube.com': 'YouTube', 'youtu.be': 'YouTube', 'tripadvisor.com': 'Tripadvisor', 'tripadvisor.it': 'Tripadvisor', 'booking.com': 'Booking'
+};
+/** Etichetta corta per un link: "Instagram · @cafeclock", "TikTok", oppure il dominio senza www. */
+export function webLabel(href: string) {
+  const u = new URL(href);
+  const host = u.hostname.replace(/^(www|m)\./, '');
+  const site = SITES[host];
+  if (!site) return host;
+  const parts = u.pathname.split('/').filter(Boolean);
+  if (site === 'Instagram' && parts.length === 1) return `Instagram · @${parts[0]}`;
+  if (site === 'TikTok' && parts.length === 1 && parts[0].startsWith('@')) return `TikTok · ${parts[0]}`;
+  return site;
+}
+
 export function placeMapsUrl(p: { link?: string; lat?: number | null; lng?: number | null; name?: string; address?: string }) {
-  if (p.link) return p.link;
+  const link = webUrl(p.link);
+  if (link) return link;
   if (p.lat != null && p.lng != null) return mapsSearchUrl({ lat: p.lat, lng: p.lng });
   const q = [p.name, p.address, 'Marrakech'].filter(Boolean).join(', ');
   return mapsQueryUrl(q);
