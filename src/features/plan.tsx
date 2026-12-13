@@ -1,6 +1,6 @@
 import { signal } from '@preact/signals';
-import { docs, places, plans, remove, save, settings, uid, visits } from '../db/store';
-import { DOC_CATS, type Doc, type DocCat, type Plan, type Visit } from '../db/types';
+import { docs, places, plans, remove, save, settings, uid } from '../db/store';
+import { DOC_CATS, type Doc, type DocCat, type Plan } from '../db/types';
 import { dayDiff, fmtDayLong, telHref, waHref, waNumber, fmtDayNum, fmtRange, fmtWeekdayShort, todayISO, tripDays } from '../lib/format';
 import { placeMapsUrl, webUrl } from '../lib/maps';
 import { WebLink } from '../ui/WebLink';
@@ -10,7 +10,6 @@ import { confirmSheet, openSheet, toast } from '../ui/overlay';
 import { editDoc } from './docs';
 import { editTrip } from './more';
 import { openViewer } from './viewer';
-import { visitDay, visitsOn, VisitRow } from './visits';
 
 const DOC_ORDER = Object.keys(DOC_CATS) as DocCat[];
 const byDocCat = (a: Doc, b: Doc) => DOC_ORDER.indexOf(a.cat || 'altro') - DOC_ORDER.indexOf(b.cat || 'altro') || a.title.localeCompare(b.title, 'it');
@@ -26,7 +25,6 @@ export function PlanView() {
   const today = todayISO();
   const all = plans.value;
   const unscheduled = all.filter((p) => !p.date || !days.includes(p.date)).sort(byTime);
-  const stray = visits.value.filter((v) => !days.includes(visitDay(v))).sort((a, b) => a.at - b.at);
 
   if (!days.length) {
     return (
@@ -38,7 +36,6 @@ export function PlanView() {
           <button type="button" class="btn btn-primary" onClick={editTrip}>Imposta le date</button>
         </div>
         {unscheduled.length > 0 && <Unscheduled list={unscheduled} />}
-        {stray.length > 0 && <Diary title="Dove siamo stati" list={stray} withDate />}
       </>
     );
   }
@@ -49,8 +46,6 @@ export function PlanView() {
   const list = all.filter((p) => p.date === sel).sort(byTime);
   const counts = new Map<string, number>();
   all.forEach((p) => p.date && counts.set(p.date, (counts.get(p.date) || 0) + 1));
-  visits.value.forEach((v) => { const d = visitDay(v); counts.set(d, (counts.get(d) || 0) + 1); });
-  const dayVisits = visitsOn(sel);
 
   return (
     <>
@@ -84,8 +79,6 @@ export function PlanView() {
         )}
       </div>
 
-      {dayVisits.length > 0 && <Diary title="Dove siamo stati" list={dayVisits} />}
-      {stray.length > 0 && <Diary title="Fuori dalle date del viaggio" list={stray} withDate />}
 
       {unscheduled.length > 0 && <Unscheduled list={unscheduled} />}
       {unscheduled.length === 0 && (
@@ -104,21 +97,6 @@ function FreeDay({ day }: { day: string }) {
   );
 }
 
-function Diary({ title, list, withDate }: { title: string; list: Visit[]; withDate?: boolean }) {
-  // Fuori dalle date del viaggio le tappe si raggruppano per giorno.
-  const groups = withDate ? [...new Set(list.map(visitDay))] : [''];
-  return (
-    <section class="diary">
-      <h2 class="section-title">{title} · {list.length}</h2>
-      {groups.map((g) => (
-        <div key={g}>
-          {g && <p class="diary-day">{fmtDayLong(g)}</p>}
-          <div>{list.filter((v) => !g || visitDay(v) === g).map((v) => <VisitRow key={v.id} v={v} />)}</div>
-        </div>
-      ))}
-    </section>
-  );
-}
 
 function Unscheduled({ list }: { list: Plan[] }) {
   return (

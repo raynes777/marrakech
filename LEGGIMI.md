@@ -30,7 +30,7 @@ Per i posti già salvati: Posti → ⋯ → Completa posizioni e indirizzi. Per 
 
 In Posti tocca "Sono qui": l'app trova la posizione e propone i posti qui intorno, con la categoria già scelta. Tocca quello giusto, o scrivi il nome, e salva: il posto finisce tra i tuoi, con le coordinate. Quelli che hai già salvati lì vicino non vengono riproposti.
 
-L'app non registra la posizione da sola: la legge solo quando tocchi il pulsante. Le tappe salvate con il vecchio "Sono qui" del programma restano visibili nel giorno, sotto "Dove siamo stati".
+L'app non registra la posizione da sola: la legge solo quando tocchi il pulsante.
 
 I posti di Marrakech con Palmeraie, Agafay e Lalla Takerkoust, e di Essaouira con la costa fino a Sidi Kaouki, sono già salvati nell'app (circa 4.150, copia di OpenStreetMap del 13 dicembre 2026): lì la ricerca è immediata e funziona senza rete, e la posizione non esce dal telefono. Fuori da quella zona, con la rete, l'app chiede i posti a Photon (Komoot) o a Overpass, servizi pubblici di OpenStreetMap senza account. Per rifare la copia: `npm run pois`, poi pubblica.
 

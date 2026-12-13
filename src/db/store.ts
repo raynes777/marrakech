@@ -2,7 +2,7 @@ import { computed, signal } from '@preact/signals';
 import { DB } from './db';
 import { mapsQueryUrl } from '../lib/maps';
 import { SEED_PACK, SEED_PLACES, SEED_RIAD, SEED_SOS } from './seed';
-import type { AnyRecord, Doc, Gift, Pack, Place, Plan, Settings, Sos, StoredFile, Taxi, Visit } from './types';
+import type { AnyRecord, Doc, Gift, Pack, Place, Plan, Settings, Sos, StoredFile, Taxi } from './types';
 
 export const uid = () =>
   (globalThis.crypto && 'randomUUID' in crypto ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
@@ -22,12 +22,16 @@ export const docs = ofKind<Doc>('doc');
 export const taxis = ofKind<Taxi>('taxi');
 export const sosList = ofKind<Sos>('sos');
 export const packList = ofKind<Pack>('pack');
-export const visits = ofKind<Visit>('visit');
+
+const RETIRED = new Set(['visit']);
+const isRetired = (r: { kind: string }) => RETIRED.has(r.kind);
 
 export async function load() {
   try {
     const [all, saved] = await Promise.all([DB.all(), DB.getMeta<Settings>('settings')]);
-    records.value = all;
+    // Voci di funzioni tolte (il vecchio diario "Sono qui" del programma): si cancellano.
+    for (const r of all) if (isRetired(r)) await DB.del(r.id);
+    records.value = all.filter((r) => !isRetired(r));
     settings.value = { ...DEFAULT_SETTINGS, ...(saved || {}) };
     if (seedLevel() < SEED_V) await seed(seedLevel());
     ready.value = true;
@@ -130,7 +134,7 @@ export async function merge(incoming: AnyRecord[], keepLocal?: (cur: AnyRecord, 
   const byId = new Map(records.value.map((r) => [r.id, r]));
   const toWrite: AnyRecord[] = [];
   let added = 0, updated = 0;
-  for (const inc of incoming) {
+  for (const inc of incoming.filter((r) => !isRetired(r))) {
     const cur = byId.get(inc.id);
     if (!cur) { toWrite.push(inc); added++; }
     else if ((inc.updatedAt || 0) > (cur.updatedAt || 0)) {
@@ -149,6 +153,7 @@ export async function merge(incoming: AnyRecord[], keepLocal?: (cur: AnyRecord, 
 /** Sostituisce tutti i dati con quelli di un backup. Poi aggiorna i dati iniziali se il backup è più vecchio. */
 export async function replaceAll(recs: AnyRecord[], s: Partial<Settings>, files: Array<[string, StoredFile]>) {
   const persisted = settings.value.persisted; // dipende dal telefono, non dal backup
+  recs = recs.filter((r) => !isRetired(r));
   await DB.clearAll();
   records.value = [];
   await DB.putMany(recs);
