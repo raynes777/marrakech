@@ -1,8 +1,8 @@
 // Backup: un unico file JSON con tutte le voci, le impostazioni e i documenti in base64.
 // Il formato è quello della v1 ({ app: 'marrakech-trip', v: 1, … }), così i backup vecchi si ripristinano.
 import { DB } from '../db/db';
-import { merge, records, saveSettings, settings } from '../db/store';
-import type { AnyRecord, Settings } from '../db/types';
+import { merge, records, replaceAll, saveSettings, settings } from '../db/store';
+import type { AnyRecord, Settings, StoredFile } from '../db/types';
 import { todayISO } from './format';
 import { shareOrDownload, type ShareResult } from './files';
 
@@ -47,6 +47,13 @@ export async function readBackup(file: File): Promise<BackupFile> {
     throw new Error('Questo file non è un backup dell\'app. Scegli il file che inizia con "marrakech-backup".');
   }
   return data;
+}
+
+/** Sostituisce tutto con il backup. I file si decodificano prima di cancellare: un backup rotto non lascia l'app vuota. */
+export async function replaceWithBackup(data: BackupFile) {
+  const files: Array<[string, StoredFile]> = Object.entries(data.files || {}).map(([id, f]) => [id, { name: f.name, type: f.type, buf: bufFromB64(f.b64) }]);
+  await replaceAll(data.records, data.settings || {}, files);
+  return { records: data.records.length, files: files.length };
 }
 
 export async function restoreBackup(data: BackupFile) {

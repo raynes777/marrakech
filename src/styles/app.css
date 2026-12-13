@@ -457,6 +457,12 @@ dialog.screen::backdrop { background: var(--inchiostro); }
 .notice p { color: var(--grigio); font-size: 14px; }
 .notice .icon-btn { margin: -10px -10px 0 0; }
 .notice-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.restore-choices { display: flex; flex-direction: column; gap: 10px; margin: 4px 0 12px; }
+.restore-choice { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 14px 16px; min-height: 64px; border-radius: var(--r-m); border: 1px solid var(--filetto-2); background: var(--carta); color: var(--inchiostro); font: inherit; cursor: pointer; }
+.restore-choice strong { font-size: 16px; font-weight: 600; }
+.restore-choice span { font-size: 14px; color: var(--grigio); }
+.restore-choice.is-primary { border: 2px solid var(--zellige); }
+.restore-choice:focus-visible { outline: 3px solid var(--majorelle); outline-offset: 2px; }
 .version-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 20px; padding: 12px 0; border-top: 1px solid var(--filetto); }
 .version-row p { font-size: 15px; display: flex; flex-direction: column; }
 .version-row small { font-size: 13px; color: var(--grigio); }

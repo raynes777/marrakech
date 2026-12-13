@@ -2,7 +2,7 @@ import { computed, signal } from '@preact/signals';
 import { DB } from './db';
 import { mapsQueryUrl } from '../lib/maps';
 import { SEED_PACK, SEED_PLACES, SEED_RIAD, SEED_SOS } from './seed';
-import type { AnyRecord, Doc, Gift, Pack, Place, Plan, Settings, Sos, Taxi, Visit } from './types';
+import type { AnyRecord, Doc, Gift, Pack, Place, Plan, Settings, Sos, StoredFile, Taxi, Visit } from './types';
 
 export const uid = () =>
   (globalThis.crypto && 'randomUUID' in crypto ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
@@ -144,6 +144,19 @@ export async function merge(incoming: AnyRecord[], keepLocal?: (cur: AnyRecord, 
     records.value = [...records.value.filter((r) => !w.has(r.id)), ...toWrite];
   }
   return { added, updated, written: toWrite };
+}
+
+/** Sostituisce tutti i dati con quelli di un backup. Poi aggiorna i dati iniziali se il backup è più vecchio. */
+export async function replaceAll(recs: AnyRecord[], s: Partial<Settings>, files: Array<[string, StoredFile]>) {
+  const persisted = settings.value.persisted; // dipende dal telefono, non dal backup
+  await DB.clearAll();
+  records.value = [];
+  await DB.putMany(recs);
+  for (const [id, f] of files) await DB.putFile(id, f);
+  records.value = recs;
+  settings.value = { ...DEFAULT_SETTINGS, ...s, persisted };
+  await DB.setMeta('settings', settings.value);
+  if (seedLevel() < SEED_V) await seed(seedLevel());
 }
 
 export async function wipeAll() {

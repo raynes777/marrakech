@@ -3,7 +3,7 @@ import { packList, remove, save, saveSettings, settings, sosList, taxis, uid, wi
 import { SOS_VERIFIED_ON } from '../db/seed';
 import type { Pack, Sos } from '../db/types';
 import { PACK_GROUPS } from '../db/seed';
-import { makeBackup, readBackup, restoreBackup } from '../lib/backup';
+import { makeBackup, readBackup, replaceWithBackup, restoreBackup } from '../lib/backup';
 import { isIOS, isStandalone } from '../lib/device';
 import { fmtRange, fmtSize, num, telHref } from '../lib/format';
 import { BUILD_ID, checkForUpdate, installEvent, promptInstall, requestPersist, storageInfo } from '../lib/pwa';
@@ -240,6 +240,36 @@ function PackPage() {
 
 /* ---------------- Dati ---------------- */
 
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** Unire o sostituire: unire è la scelta sicura, quindi viene prima. */
+function restoreChoice(when: string, n: number, docs: number): Promise<'merge' | 'replace' | null> {
+  return new Promise((resolve) => {
+    let answered = false;
+    const pick = (m: 'merge' | 'replace', close: () => void) => { answered = true; resolve(m); close(); };
+    openSheet({
+      title: 'Ripristinare il backup?',
+      onClosed: () => { if (!answered) resolve(null); },
+      render: (close) => (
+        <div class="sheet-body">
+          <div class="confirm-body"><p>Backup del {when}: {plural(n, 'voce', 'voci')} e {plural(docs, 'documento', 'documenti')}.</p></div>
+          <div class="restore-choices">
+            <button type="button" class="restore-choice is-primary" data-autofocus onClick={() => pick('merge', close)}>
+              <strong>Unisci ai dati attuali</strong>
+              <span>Aggiunge quello che manca. Per ogni voce resta la versione più recente.</span>
+            </button>
+            <button type="button" class="restore-choice" onClick={() => pick('replace', close)}>
+              <strong>Sostituisci tutto</strong>
+              <span>Cancella i dati di adesso e rimette esattamente quelli del backup.</span>
+            </button>
+          </div>
+          <div class="sheet-actions"><button type="button" class="btn btn-secondary btn-grow" onClick={close}>Annulla</button></div>
+        </div>
+      )
+    });
+  });
+}
+
 function DataPage() {
   const [info, setInfo] = useState<{ usage: number | null; quota: number | null; persisted: boolean } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -261,15 +291,25 @@ function DataPage() {
     try {
       const data = await readBackup(file);
       const when = new Date(data.exportedAt).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
-      const ok = await confirmSheet({
-        title: 'Ripristinare il backup?',
-        body: <><p>Backup del {when}: {data.records.length} voci e {Object.keys(data.files || {}).length} documenti.</p><p>I dati si uniscono a quelli attuali: per ogni voce resta la versione più recente.</p></>,
-        confirm: 'Ripristina'
-      });
-      if (!ok) return;
-      setBusy('restore');
-      const r = await restoreBackup(data);
-      toast(`Ripristinati: ${r.added} nuove voci, ${r.updated} aggiornate, ${r.filesRestored} documenti`);
+      const nDocs = Object.keys(data.files || {}).length;
+      const mode = await restoreChoice(when, data.records.length, nDocs);
+      if (!mode) return;
+      if (mode === 'replace') {
+        const sure = await confirmSheet({
+          title: 'Sostituire tutto?',
+          body: <><p>I dati di adesso spariranno da questo telefono: restano solo quelli del backup del {when}. Non si può annullare.</p><p>Se vuoi tenerli, annulla e salva prima un backup.</p></>,
+          confirm: 'Sostituisci tutto',
+          danger: true
+        });
+        if (!sure) return;
+        setBusy('restore');
+        const r = await replaceWithBackup(data);
+        toast(`Dati sostituiti: ${plural(r.records, 'voce', 'voci')} e ${plural(r.files, 'documento', 'documenti')}`);
+      } else {
+        setBusy('restore');
+        const r = await restoreBackup(data);
+        toast(`Ripristino fatto: ${r.added} aggiunte, ${r.updated} aggiornate, ${plural(r.filesRestored, 'documento', 'documenti')}`);
+      }
       requestPersist();
       refresh();
     } catch (e) { toast((e as Error).message); }
