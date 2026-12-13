@@ -37,7 +37,7 @@ export async function load() {
 
 // 1: emergenze e bagagli. 2: posti noti. 3: il nostro riad (posto e scheda per il tassista).
 // 4: note del riad corrette (tolto il riferimento al Café Clock).
-const SEED_V = 4;
+const SEED_V = 5;
 const seedLevel = () => settings.value.seedV ?? (settings.value.seeded ? 1 : 0);
 
 /** Aggiunge solo i gruppi di dati iniziali più nuovi di `from`: una voce cancellata non torna. */
@@ -69,10 +69,10 @@ async function seed(from = 0) {
   }
   // Correzioni alle voci iniziali già presenti, solo se l'utente non le ha mai modificate (updatedAt 1).
   const fixes: AnyRecord[] = [];
-  if (from >= 3 && from < 4) {
+  if (from >= 3 && from < 5) {
     for (const r of records.value) {
       if (r.updatedAt !== 1) continue;
-      if (r.id === 'riad-alice-terrace') fixes.push({ ...r, notes: SEED_RIAD.placeNotes } as Place);
+      if (r.id === 'riad-alice-terrace' && from < 4) fixes.push({ ...r, notes: SEED_RIAD.placeNotes } as Place);
       if (r.id === 'seed-taxi-riad') fixes.push({ ...r, notes: SEED_RIAD.taxiNotes } as Taxi);
     }
   }
