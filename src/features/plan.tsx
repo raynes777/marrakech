@@ -42,8 +42,6 @@ export function PlanView() {
   const sel = picked.value && days.includes(picked.value) ? picked.value : auto;
   const idx = days.indexOf(sel);
   const list = all.filter((p) => p.date === sel).sort(byTime);
-  const next = days[idx + 1];
-  const nextList = next ? all.filter((p) => p.date === next) : [];
   const counts = new Map<string, number>();
   all.forEach((p) => p.date && counts.set(p.date, (counts.get(p.date) || 0) + 1));
 
@@ -78,13 +76,6 @@ export function PlanView() {
           <FreeDay day={sel} />
         )}
       </div>
-
-      {next && list.length > 0 && nextList.length === 0 && (
-        <div style={{ marginTop: 22 }}>
-          <p class="section-title" style={{ marginTop: 0 }}>{fmtDayLong(next)} · Giorno {idx + 2}</p>
-          <FreeDay day={next} />
-        </div>
-      )}
 
       {unscheduled.length > 0 && <Unscheduled list={unscheduled} />}
       {unscheduled.length === 0 && (
