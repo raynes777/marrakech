@@ -12,14 +12,14 @@ export function distance(a: Coords, b: Coords) {
 }
 
 /** Posizione attuale. Il GPS funziona anche senza rete. */
-export function getPosition(): Promise<Coords> {
+export function getPosition(maxAge = 30000): Promise<Coords & { acc?: number }> {
   return new Promise((resolve, reject) => {
     if (!('geolocation' in navigator)) { reject(new Error('Questo browser non dà accesso alla posizione.')); return; }
     navigator.geolocation.getCurrentPosition(
       (p) => {
         const c = { lat: Math.round(p.coords.latitude * 1e6) / 1e6, lng: Math.round(p.coords.longitude * 1e6) / 1e6 };
         myPos.value = { ...c, at: Date.now() };
-        resolve(c);
+        resolve({ ...c, acc: Math.round(p.coords.accuracy) });
       },
       (err) => {
         const msg = err.code === 1
@@ -29,7 +29,7 @@ export function getPosition(): Promise<Coords> {
             : 'Posizione non disponibile. Controlla che il GPS sia attivo e riprova.';
         reject(new Error(msg));
       },
-      { enableHighAccuracy: true, timeout: 20000, maximumAge: 30000 }
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: maxAge }
     );
   });
 }

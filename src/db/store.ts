@@ -2,7 +2,7 @@ import { computed, signal } from '@preact/signals';
 import { DB } from './db';
 import { mapsQueryUrl } from '../lib/maps';
 import { SEED_PACK, SEED_PLACES, SEED_RIAD, SEED_SOS } from './seed';
-import type { AnyRecord, Doc, Gift, Pack, Place, Plan, Settings, Sos, Taxi } from './types';
+import type { AnyRecord, Doc, Gift, Pack, Place, Plan, Settings, Sos, Taxi, Visit } from './types';
 
 export const uid = () =>
   (globalThis.crypto && 'randomUUID' in crypto ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
@@ -22,6 +22,7 @@ export const docs = ofKind<Doc>('doc');
 export const taxis = ofKind<Taxi>('taxi');
 export const sosList = ofKind<Sos>('sos');
 export const packList = ofKind<Pack>('pack');
+export const visits = ofKind<Visit>('visit');
 
 export async function load() {
   try {

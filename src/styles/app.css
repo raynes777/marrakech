@@ -262,6 +262,28 @@ button.act-place { border: 0; background: none; padding: 0; font: inherit; font-
 .act-doc { display: flex; width: fit-content; max-width: 100%; }
 .act-doc > span { overflow-wrap: anywhere; }
 .act-doc:focus-visible { outline: 3px solid var(--majorelle); outline-offset: 2px; border-radius: 4px; }
+/* Diario e "Sono qui" */
+.checkin-btn { width: 100%; gap: 8px; }
+.visit-row .visit-map { position: relative; z-index: 1; color: var(--majorelle); }
+.visit-row .act-time { color: var(--zellige); }
+.diary-day { font-size: 14px; font-weight: 500; margin: 12px 0 2px; }
+.ci-status { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: 14px; color: var(--grigio); margin: 4px 0 12px; }
+.ci-status a { color: var(--majorelle); }
+.ci-status .ci-retry { min-height: 32px; font-size: 14px; }
+.ci-pulse { width: 10px; height: 10px; border-radius: 50%; background: var(--zellige); animation: ci-pulse 1.2s ease-in-out infinite; }
+@keyframes ci-pulse { 50% { opacity: 0.25; transform: scale(0.7); } }
+@media (prefers-reduced-motion: reduce) { .ci-pulse { animation: none; } }
+.ci-manual { margin-bottom: 20px; }
+.pick-group { margin-bottom: 16px; }
+.pick-list { display: flex; flex-direction: column; border-top: 1px solid var(--filetto); }
+.pick-row { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 0; border-bottom: 1px solid var(--filetto); cursor: pointer; position: relative; }
+.pick-input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.pick-text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+.pick-name { font-size: 16px; overflow-wrap: anywhere; }
+.pick-meta { font-size: 13px; color: var(--grigio); }
+.pick-dot { width: 24px; height: 24px; flex: none; border-radius: 50%; border: 2px solid var(--grigio-2); background: var(--carta); transition: border-color 160ms ease, border-width 160ms var(--ease-out); }
+.pick-input:checked ~ .pick-dot { border: 7px solid var(--zellige); }
+.pick-input:focus-visible ~ .pick-dot { outline: 3px solid var(--majorelle); outline-offset: 2px; }
 .act-notes { font-size: 14px; color: var(--grigio); white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* Spunta tonda con segno disegnato */

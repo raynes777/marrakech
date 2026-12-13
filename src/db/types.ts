@@ -1,5 +1,5 @@
 // Modello dati. Compatibile con la v1: stesso database e stessi campi.
-export type Kind = 'place' | 'plan' | 'gift' | 'doc' | 'taxi' | 'sos' | 'pack';
+export type Kind = 'place' | 'plan' | 'gift' | 'doc' | 'taxi' | 'sos' | 'pack' | 'visit';
 
 export interface Base {
   id: string;
@@ -100,7 +100,21 @@ export interface Pack extends Base {
   order?: number;
 }
 
-export type AnyRecord = Place | Plan | Gift | Doc | Taxi | Sos | Pack;
+/** Diario: dove siamo stati e quando, salvato col pulsante "Sono qui". */
+export interface Visit extends Base {
+  kind: 'visit';
+  at: number; // quando (ms)
+  name: string;
+  lat?: number | null;
+  lng?: number | null;
+  acc?: number; // precisione del GPS in metri
+  source?: 'plan' | 'place' | 'osm' | 'manual';
+  refId?: string; // attività, posto o elemento OpenStreetMap (es. osm:node/123)
+  what?: string; // tipo di posto (Caffè, Museo…)
+  notes?: string;
+}
+
+export type AnyRecord = Place | Plan | Gift | Doc | Taxi | Sos | Pack | Visit;
 
 export interface StoredFile {
   name: string;

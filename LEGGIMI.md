@@ -1,6 +1,6 @@
 # Marrakech: il nostro viaggio
 
-App per il viaggio a Marrakech. Funziona senza rete, non ha account e non manda dati a nessun server: tutto resta sul telefono.
+App per il viaggio a Marrakech. Funziona senza rete, non ha account e i dati restano sul telefono. L'unica eccezione è "Sono qui": per proporre i posti dei dintorni manda la posizione a OpenStreetMap (vedi sotto).
 
 Indirizzo: https://raynes777.github.io/marrakech/
 
@@ -19,6 +19,12 @@ Apri l'app una volta con la rete: da quel momento funziona anche in modalità ae
 3. Chi lo riceve apre il link. Se ha l'app installata su iPhone, copia il codice e in Posti tocca ⋯, poi Importa.
 
 I posti già presenti non si duplicano: vince la versione modificata più di recente.
+
+## Sono qui
+
+In Programma tocca "Sono qui": l'app trova la posizione e propone le attività di oggi, i tuoi posti vicini e, con la rete, i posti dei dintorni da OpenStreetMap. Scegline uno o scrivi a mano dove sei. Le tappe compaiono nel giorno, sotto "Dove siamo stati"; toccane una per correggere nome e ora o per eliminarla.
+
+L'app non registra la posizione da sola durante il giorno: salva solo quando tocchi il pulsante. Per i dintorni manda la posizione a Photon (Komoot) e, se non risponde, a Overpass: sono servizi pubblici di OpenStreetMap, senza account.
 
 ## Backup
 

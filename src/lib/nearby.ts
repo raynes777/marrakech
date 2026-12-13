@@ -1,0 +1,107 @@
+// Posti nei dintorni da OpenStreetMap, gratis e senza chiavi. Serve la rete.
+// Prima Photon (Komoot, risponde in meno di un secondo), poi Overpass come riserva.
+// Le coordinate partono verso questi server solo quando l'utente tocca "Sono qui".
+import { distance } from './geo';
+import type { Coords } from './maps';
+
+export interface NearbyPoi { id: string; name: string; what?: string; lat: number; lng: number; d: number }
+
+const OVERPASS = 'https://overpass-api.de/api/interpreter';
+
+const SKIP_AMENITY = new Set(['parking', 'parking_entrance', 'parking_space', 'bench', 'waste_basket', 'waste_disposal', 'recycling', 'bicycle_parking',
+  'motorcycle_parking', 'vending_machine', 'telephone', 'drinking_water', 'shelter', 'toilets', 'charging_station', 'atm', 'post_box', 'grit_bin', 'clock']);
+
+const LABELS: Record<string, Record<string, string>> = {
+  amenity: {
+    restaurant: 'Ristorante', cafe: 'Caffè', bar: 'Bar', fast_food: 'Cibo veloce', ice_cream: 'Gelateria', marketplace: 'Mercato',
+    place_of_worship: 'Luogo di culto', pharmacy: 'Farmacia', bank: 'Banca', theatre: 'Teatro', cinema: 'Cinema', arts_centre: 'Centro d’arte',
+    library: 'Biblioteca', bus_station: 'Autobus', taxi: 'Taxi', hospital: 'Ospedale', clinic: 'Clinica', post_office: 'Posta', fountain: 'Fontana',
+    public_bath: 'Hammam', spa: 'Spa', police: 'Polizia', doctors: 'Medico', dentist: 'Dentista', school: 'Scuola', fuel: 'Benzina', bureau_de_change: 'Cambio'
+  },
+  tourism: {
+    attraction: 'Attrazione', museum: 'Museo', gallery: 'Galleria', hotel: 'Hotel', guest_house: 'Riad o pensione', hostel: 'Ostello',
+    viewpoint: 'Belvedere', artwork: 'Opera d’arte', apartment: 'Appartamento'
+  },
+  historic: { monument: 'Monumento', city_gate: 'Porta', palace: 'Palazzo', castle: 'Fortezza', memorial: 'Memoriale', tomb: 'Tomba', building: 'Edificio storico' },
+  shop: {
+    bakery: 'Panetteria', pastry: 'Pasticceria', clothes: 'Abbigliamento', carpet: 'Tappeti', jewelry: 'Gioielli', spices: 'Spezie', gift: 'Souvenir',
+    souvenir: 'Souvenir', supermarket: 'Supermercato', convenience: 'Alimentari', leather: 'Pelletteria', books: 'Libreria', cosmetics: 'Cosmetici',
+    tea: 'Tè', shoes: 'Scarpe', bag: 'Borse', art: 'Arte', antiques: 'Antiquariato', craft: 'Artigianato', mall: 'Centro commerciale'
+  },
+  leisure: { park: 'Parco', garden: 'Giardino', spa: 'Spa' },
+  craft: {}
+};
+const FALLBACK: Record<string, string> = { amenity: '', tourism: 'Turismo', historic: 'Luogo storico', shop: 'Negozio', leisure: 'Svago', craft: 'Artigiano' };
+
+// Stesso posto con grafie diverse (Jemaa, Jamaâ, Djemaa el-Fna): confronto senza vocali,
+// accenti e parole generiche.
+const GENERIC = new Set(['place', 'placa', 'piazza', 'plaza', 'square', 'la', 'le', 'les', 'el', 'al', 'de', 'du', 'des', 'di', 'the']);
+export function nameKey(x: string) {
+  const words = x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z\s]/g, ' ').split(/\s+/).filter((w) => w && !GENERIC.has(w));
+  const k = words.join('').replace(/dj/g, 'j').replace(/[aeiouy]/g, '').replace(/(.)\1+/g, '$1');
+  return k || x.toLowerCase().trim();
+}
+
+const KEYS = ['tourism', 'historic', 'amenity', 'shop', 'leisure', 'craft'];
+function label(tags: Record<string, string>) {
+  if (tags.place === 'square') return 'Piazza';
+  for (const k of KEYS) {
+    const v = tags[k];
+    if (v) return LABELS[k][v] || FALLBACK[k] || undefined;
+  }
+}
+/** Solo posti veri: niente strade, quartieri, parcheggi o panchine. */
+const isPoi = (t: Record<string, string>) =>
+  t.place === 'square' || (KEYS.some((k) => t[k]) && !(t.amenity && SKIP_AMENITY.has(t.amenity)));
+
+// Il nome latino si legge meglio del solo arabo: name:fr o name:en quando name è in arabo.
+const ARABIC = /[؀-ۿ]/;
+function pickName(t: Record<string, string>) {
+  const n = t.name || '';
+  if (ARABIC.test(n)) return t['name:fr'] || t['name:en'] || t['name:it'] || n;
+  return n;
+}
+
+function collect(c: Coords, radius: number, items: Array<{ id: string; tags: Record<string, string>; lat?: number; lng?: number }>) {
+  const seen = new Map<string, NearbyPoi>();
+  for (const it of items) {
+    const name = pickName(it.tags).trim();
+    if (it.lat == null || it.lng == null || !name || !isPoi(it.tags)) continue;
+    const poi: NearbyPoi = { id: it.id, name, what: label(it.tags), lat: it.lat, lng: it.lng, d: distance(c, { lat: it.lat, lng: it.lng }) };
+    if (poi.d > radius) continue;
+    const key = nameKey(name);
+    const prev = seen.get(key);
+    if (!prev || poi.d < prev.d) seen.set(key, poi);
+  }
+  return [...seen.values()].sort((x, y) => x.d - y.d);
+}
+
+async function photon(c: Coords, radius: number, signal?: AbortSignal) {
+  const url = `https://photon.komoot.io/reverse?lat=${c.lat}&lon=${c.lng}&limit=50&radius=${(radius / 1000).toFixed(2)}&lang=fr`;
+  const res = await fetch(url, { signal });
+  if (!res.ok) throw new Error(String(res.status));
+  const json = await res.json() as { features: Array<{ geometry: { coordinates: [number, number] }; properties: { name?: string; osm_key: string; osm_value: string; osm_type: string; osm_id: number } }> };
+  const T: Record<string, string> = { N: 'node', W: 'way', R: 'relation' };
+  return collect(c, radius, (json.features || []).map((f) => ({
+    id: `osm:${T[f.properties.osm_type] || f.properties.osm_type}/${f.properties.osm_id}`,
+    tags: { name: f.properties.name || '', [f.properties.osm_key]: f.properties.osm_value },
+    lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0]
+  })));
+}
+
+async function overpass(c: Coords, radius: number, signal?: AbortSignal) {
+  const a = `(around:${Math.round(radius)},${c.lat},${c.lng})`;
+  const q = `[out:json][timeout:10];(${KEYS.map((k) => `nwr["name"]["${k}"]${a};`).join('')}nwr["name"]["place"="square"]${a};);out center tags 120;`;
+  const res = await fetch(OVERPASS, { method: 'POST', body: new URLSearchParams({ data: q }), signal });
+  if (!res.ok) throw new Error(String(res.status));
+  const json = await res.json() as { elements: Array<{ type: string; id: number; lat?: number; lon?: number; center?: { lat: number; lon: number }; tags?: Record<string, string> }> };
+  return collect(c, radius, (json.elements || []).map((e) => ({ id: `osm:${e.type}/${e.id}`, tags: e.tags || {}, lat: e.lat ?? e.center?.lat, lng: e.lon ?? e.center?.lon })));
+}
+
+export async function fetchNearby(c: Coords, radius: number, signal?: AbortSignal): Promise<NearbyPoi[]> {
+  try { return await photon(c, radius, signal); }
+  catch (e) {
+    if ((e as Error)?.name === 'AbortError') throw e;
+    return overpass(c, radius, signal);
+  }
+}
