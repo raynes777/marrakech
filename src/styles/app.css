@@ -538,3 +538,23 @@ dialog.screen::backdrop { background: var(--inchiostro); }
 .seg .stamp { display: inline-block; }
 .muted { color: var(--grigio); flex: none; }
 
+
+/* Mappa dei posti */
+.view-btn { gap: 6px; flex: none; }
+.map-status { color: var(--grigio); font-size: 15px; padding: 24px 0; }
+.map-wrap { position: relative; margin: 4px calc(-1 * var(--pad)) 0; min-height: 320px; overflow: hidden; border-top: 1px solid var(--filetto); }
+.map-wrap .map-box { position: absolute; inset: 0; }
+.map-note { font-size: 13px; color: var(--grigio); margin-top: 8px; }
+.map-card { position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 2; background: var(--carta); border: 1px solid var(--filetto); border-radius: var(--r-m); padding: 12px 14px; box-shadow: 0 6px 24px rgba(22, 33, 30, 0.18); max-height: 70%; overflow: auto; animation: map-card-in 220ms var(--ease-out); }
+@keyframes map-card-in { from { transform: translateY(12px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .map-card { animation: none; } }
+.map-card-head { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 6px; }
+.map-card-head .stamp { margin-top: 5px; }
+.map-card-head .grow { flex: 1; min-width: 0; }
+.map-card-head .icon-btn { margin: -8px -8px 0 0; }
+.map-get .btn { gap: 8px; }
+.map-progress { width: 100%; margin-top: 6px; }
+.map-progress span { display: block; height: 6px; border-radius: 3px; background: var(--zellige); transform-origin: left; transition: transform 200ms linear; }
+.map-progress p { font-size: 14px; color: var(--grigio); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.map-wrap .maplibregl-ctrl-group button { width: 44px; height: 44px; }
+.map-wrap .maplibregl-ctrl-group button .maplibregl-ctrl-icon { background-size: 29px 29px; }

@@ -274,7 +274,11 @@ function DataPage() {
   const [info, setInfo] = useState<{ usage: number | null; quota: number | null; persisted: boolean } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const refresh = () => storageInfo().then(setInfo);
+  const [mapBytes, setMapBytes] = useState(0);
+  const refresh = () => {
+    storageInfo().then(setInfo);
+    import('../lib/mapdata').then((m) => m.mapSize()).then(setMapBytes, () => setMapBytes(0));
+  };
   useEffect(() => { refresh(); }, []);
 
   const doBackup = async () => {
@@ -349,6 +353,19 @@ function DataPage() {
         </p>
         <p style={{ marginTop: 10 }}>
           <button type="button" class="btn btn-secondary btn-small" onClick={async () => { const ok = await requestPersist(); toast(ok ? 'Protezione attiva' : 'Il browser non l’ha concessa. Installa l’app e riprova.'); refresh(); }}>Attiva ora</button>
+        </p>
+      </>)}
+
+      {mapBytes > 0 && (<>
+        <div class="kv"><span>Mappa offline</span><span>{fmtSize(mapBytes)}</span></div>
+        <p style={{ marginTop: 10 }}>
+          <button type="button" class="btn btn-secondary btn-small" onClick={async () => {
+            const ok = await confirmSheet({ title: 'Togliere la mappa?', body: <p>Libera spazio sul telefono. I tuoi posti restano; per rivedere la mappa dovrai riscaricarla con internet.</p>, confirm: 'Togli la mappa' });
+            if (!ok) return;
+            await (await import('../lib/mapdata')).deleteMap();
+            toast('Mappa tolta dal telefono');
+            refresh();
+          }}>Togli la mappa</button>
         </p>
       </>)}
 

@@ -51,6 +51,8 @@ export default defineConfig({
       },
       injectManifest: {
         globPatterns: ['**/*.{js,mjs,css,html,woff2,png,svg,ico,webmanifest,wasm,pfb,ttf}', 'data/*.json'],
+        // La mappa offline si scarica a parte, solo se l'utente la apre (src/lib/mapdata.ts).
+        globIgnores: ['map/**'],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024
       },
       devOptions: { enabled: false }

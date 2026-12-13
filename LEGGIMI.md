@@ -28,6 +28,12 @@ L'app non registra la posizione da sola durante il giorno: salva solo quando toc
 
 I posti dei dintorni di Marrakech, Palmeraie, Agafay e Lalla Takerkoust sono già salvati nell'app (circa 3.400, copia di OpenStreetMap del 13 dicembre 2026): lì la ricerca è immediata e funziona senza rete, e la posizione non esce dal telefono. Fuori da quella zona, con la rete, l'app chiede i posti a Photon (Komoot) o a Overpass, servizi pubblici di OpenStreetMap senza account. Per rifare la copia: `npm run pois`, poi pubblica.
 
+## Mappa
+
+In Posti, il pulsante Mappa mostra tutti i posti salvati su una mappa di Marrakech e dintorni, Agafay compreso. La prima volta si scarica una volta sola (circa 9 MB, meglio col Wi-Fi); poi funziona senza rete. Tocca un punto per aprire la scheda del posto. I posti senza coordinate non compaiono: basta aggiungerle dal posto.
+
+La mappa viene da OpenStreetMap tramite Protomaps (copia del 13 dicembre 2026). Per rifarla: `npm run map`, poi pubblica. Per toglierla dal telefono: Altro → Backup e dati → Togli la mappa.
+
 ## Backup
 
 In Altro, Backup e dati, tocca "Salva un backup". Il file contiene tutto, documenti compresi: salvalo su Drive o iCloud. Per recuperare i dati tocca "Ripristina da un backup" e scegli il file.

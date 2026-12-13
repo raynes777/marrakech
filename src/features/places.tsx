@@ -16,6 +16,11 @@ const query = signal('');
 const filter = signal<'all' | CatId>('all');
 const nearMe = signal(false);
 const openId = signal<string | null>(null);
+const view = signal<'list' | 'map'>('list');
+// La mappa (MapLibre) si scarica solo quando serve: l'avvio dell'app resta leggero.
+const mapModule = signal<typeof import('./mapview') | null>(null);
+let mapLoading: Promise<void> | null = null;
+const loadMapModule = () => (mapLoading ??= import('./mapview').then((m) => { mapModule.value = m; }).catch(() => { mapLoading = null; toast('La mappa non si apre. Riprova.'); }));
 
 const hasCoords = (p: Place) => p.lat != null && p.lng != null && Number.isFinite(p.lat) && Number.isFinite(p.lng);
 
@@ -55,6 +60,11 @@ export function PlacesView() {
           <h1 class="page-title">Posti</h1>
           <p class="page-sub">{all.length ? `${all.length} ${all.length === 1 ? 'posto salvato' : 'posti salvati'}` : 'Ancora nessun posto'}</p>
         </div>
+        {all.length > 0 && (
+          <button type="button" class="btn btn-secondary btn-small view-btn" onClick={() => { view.value = view.value === 'map' ? 'list' : 'map'; if (view.value === 'map') loadMapModule(); }}>
+            <Icon name={view.value === 'map' ? 'list' : 'map'} size={18} />{view.value === 'map' ? 'Elenco' : 'Mappa'}
+          </button>
+        )}
       </div>
 
       <div class="toolbar">
@@ -84,7 +94,7 @@ export function PlacesView() {
         </div>
       )}
 
-      {all.length > 0 && (
+      {all.length > 0 && view.value === 'list' && (
         <div class="listbar">
           <button type="button" class="toggle" aria-pressed={nearMe.value} onClick={toggleNear} disabled={locating}>
             <Icon name="nav" size={16} stroke={2} />{locating ? 'Cerco la posizione…' : 'Vicino a me'}
@@ -102,6 +112,8 @@ export function PlacesView() {
             <button type="button" class="btn btn-secondary" onClick={() => openImport()}><Icon name="import" />Importa</button>
           </div>
         </div>
+      ) : view.value === 'map' ? (
+        mapModule.value ? <mapModule.value.PlacesMap list={list.map((x) => x.p)} /> : <p class="map-status" role="status">Apro la mappa…</p>
       ) : !list.length ? (
         <div class="empty">
           <h2>Nessun posto trovato</h2>
@@ -131,19 +143,24 @@ function PlaceRow({ p, d }: { p: Place; d: number | null }) {
         </span>
         {dist && <span class="row-dist">{dist.value}<small>{dist.unit}</small></span>}
       </button>
-      {open && (
-        <div class="row-detail reveal">
-          {p.addressAr && <p class="row-ar ar" lang="ar" dir="rtl">{p.addressAr}</p>}
-          {p.notes && <p class="row-notes">{p.notes}</p>}
-          <div class="actions">
-            <a class="act" href={placeMapsUrl(p)} target="_blank" rel="noopener"><Icon name="pin" size={18} class="ic-blue" /><span>Maps</span></a>
-            <a class="act" href={walkUrl(p)} target="_blank" rel="noopener"><Icon name="walk" size={18} class="ic-green" /><span>A piedi</span></a>
-            <button type="button" class="act is-taxi" onClick={() => openTaxiScreen([placeToCard(p)])}><Icon name="car" size={18} /><span>Tassista</span></button>
-            <button type="button" class="act" aria-label={`Altre azioni per ${p.name}`} onClick={() => rowMenu(p)}><Icon name="more" size={18} /></button>
-          </div>
-        </div>
-      )}
+      {open && <div class="row-detail reveal"><PlaceDetail p={p} /></div>}
     </li>
+  );
+}
+
+/** Arabo, note e azioni di un posto: nell'elenco e nella scheda della mappa. */
+export function PlaceDetail({ p }: { p: Place }) {
+  return (
+    <>
+      {p.addressAr && <p class="row-ar ar" lang="ar" dir="rtl">{p.addressAr}</p>}
+      {p.notes && <p class="row-notes">{p.notes}</p>}
+      <div class="actions">
+        <a class="act" href={placeMapsUrl(p)} target="_blank" rel="noopener"><Icon name="pin" size={18} class="ic-blue" /><span>Maps</span></a>
+        <a class="act" href={walkUrl(p)} target="_blank" rel="noopener"><Icon name="walk" size={18} class="ic-green" /><span>A piedi</span></a>
+        <button type="button" class="act is-taxi" onClick={() => openTaxiScreen([placeToCard(p)])}><Icon name="car" size={18} /><span>Tassista</span></button>
+        <button type="button" class="act" aria-label={`Altre azioni per ${p.name}`} onClick={() => rowMenu(p)}><Icon name="more" size={18} /></button>
+      </div>
+    </>
   );
 }
 
