@@ -1,7 +1,7 @@
 import { signal } from '@preact/signals';
 import { docs, places, plans, remove, save, settings, uid, visits } from '../db/store';
 import { DOC_CATS, type Doc, type DocCat, type Plan, type Visit } from '../db/types';
-import { dayDiff, fmtDayLong, fmtDayNum, fmtRange, fmtWeekdayShort, todayISO, tripDays } from '../lib/format';
+import { dayDiff, fmtDayLong, telHref, waHref, waNumber, fmtDayNum, fmtRange, fmtWeekdayShort, todayISO, tripDays } from '../lib/format';
 import { placeMapsUrl, webUrl } from '../lib/maps';
 import { WebLink } from '../ui/WebLink';
 import { Icon } from '../ui/Icon';
@@ -161,6 +161,14 @@ function ActivityRow({ p }: { p: Plan }) {
           </button>
         ))}
         <WebLink url={p.web} />
+        {p.phone && (
+          <div class="act-contact">
+            <a class="btn btn-secondary btn-small" href={telHref(p.phone)} aria-label={`Chiama ${p.phone}`}><Icon name="phone" size={16} stroke={2} />Chiama</a>
+            {waNumber(p.phone) && (
+              <a class="btn btn-secondary btn-small" href={waHref(p.phone)} target="_blank" rel="noopener noreferrer" aria-label={`Scrivi su WhatsApp a ${p.phone}`}><Icon name="chat" size={16} stroke={2} />WhatsApp</a>
+            )}
+          </div>
+        )}
         {p.notes && <p class="act-notes">{p.notes}</p>}
       </div>
       <button type="button" class="tick" aria-pressed={!!p.done} aria-label={p.done ? `Segna “${p.title}” come da fare` : `Segna “${p.title}” come fatto`}
@@ -194,11 +202,12 @@ export function editPlan(p?: Plan, day?: string) {
         onSubmit={async (form) => {
           const f = readForm(form);
           if (f.str('web') && !webUrl(f.str('web'))) { toast('Il link non è valido. Incollalo intero, oppure svuota il campo.'); (form.elements.namedItem('web') as HTMLInputElement | null)?.focus(); return; }
+          if (f.str('phone') && f.str('phone').replace(/\D/g, '').length < 6) { toast('Il numero di telefono è troppo corto. Controllalo, oppure svuota il campo.'); (form.elements.namedItem('phone') as HTMLInputElement | null)?.focus(); return; }
           if (f.str('end') && !f.str('time')) { toast('Metti anche l’ora di inizio, oppure togli la fine.'); (form.elements.namedItem('time') as HTMLInputElement | null)?.focus(); return; }
           const now = Date.now();
           await save<Plan>({
             id: p?.id || uid(), kind: 'plan', createdAt: p?.createdAt || now, updatedAt: now,
-            title: f.str('title'), date: f.str('date'), time: f.str('time'), end: f.str('time') ? f.str('end') : '', placeId: f.str('placeId'), docIds: f.all('docIds'), web: webUrl(f.str('web')), notes: f.str('notes'), done: f.bool('done')
+            title: f.str('title'), date: f.str('date'), time: f.str('time'), end: f.str('time') ? f.str('end') : '', placeId: f.str('placeId'), docIds: f.all('docIds'), web: webUrl(f.str('web')), phone: f.str('phone'), notes: f.str('notes'), done: f.bool('done')
           });
           close();
           toast(isNew ? 'Attività salvata' : 'Modifiche salvate');
@@ -251,6 +260,9 @@ export function editPlan(p?: Plan, day?: string) {
         )}
         <Field label="Link" id="pl-web" hint="Facoltativo. Biglietti online, sito, post Instagram.">
           <input id="pl-web" name="web" class="input" type="text" inputMode="url" defaultValue={p?.web || ''} placeholder="https://…" autoComplete="off" autoCapitalize="off" spellcheck={false} />
+        </Field>
+        <Field label="Telefono" id="pl-phone" hint="Facoltativo. Meglio con il prefisso: +212 Marocco, +39 Italia.">
+          <input id="pl-phone" name="phone" class="input" type="tel" inputMode="tel" defaultValue={p?.phone || ''} placeholder="+212 6 12 34 56 78" autoComplete="off" />
         </Field>
         <Field label="Note" id="pl-notes">
           <textarea id="pl-notes" name="notes" class="textarea" rows={2} defaultValue={p?.notes || ''} placeholder="Orari, con chi, cosa portare…" />

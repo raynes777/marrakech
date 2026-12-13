@@ -42,3 +42,17 @@ export function fmtDistance(m: number): { value: string; unit: string } {
 }
 
 export const telHref = (n: string) => 'tel:' + String(n || '').replace(/[^\d+]/g, '');
+
+/** Numero per WhatsApp: solo cifre, con il prefisso del paese. Vuoto se il paese non si capisce.
+ *  Senza prefisso riconosce i cellulari marocchini (06/07…) e italiani (3…). */
+export function waNumber(n?: string) {
+  const raw = String(n || '').trim();
+  let d = raw.replace(/\D/g, '');
+  if (raw.startsWith('+')) { /* già internazionale */ }
+  else if (d.startsWith('00')) d = d.slice(2);
+  else if (/^0[5-7]\d{8}$/.test(d)) d = '212' + d.slice(1);
+  else if (/^3\d{8,9}$/.test(d)) d = '39' + d;
+  else return '';
+  return d.length >= 8 && d.length <= 15 ? d : '';
+}
+export const waHref = (n: string) => `https://wa.me/${waNumber(n)}`;

@@ -43,6 +43,7 @@ export interface Plan extends Base {
   placeId?: string;
   docIds?: string[]; // documenti collegati (biglietti, prenotazioni)
   web?: string; // link facoltativo: biglietti online, sito, post Instagram
+  phone?: string; // telefono facoltativo: chiamata e chat WhatsApp
   notes?: string;
   done?: boolean;
 }
