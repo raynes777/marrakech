@@ -43,12 +43,12 @@ export function GiftsView() {
           <div class="summary">
             <div>
               <p class="lbl">Speso</p>
-              <p class="big">{fmtNum(paid)} <small style={{ fontSize: 15 }}>DH</small></p>
+              <p class="big">{fmtNum(paid)} <small style={{ fontSize: '15px' }}>DH</small></p>
               {paid > 0 && <p class="eur">{eur(paid)}</p>}
             </div>
             <div>
               <p class="lbl">Budget</p>
-              <p class="big">{fmtNum(budget)} <small style={{ fontSize: 15 }}>DH</small></p>
+              <p class="big">{fmtNum(budget)} <small style={{ fontSize: '15px' }}>DH</small></p>
               {budget > 0 && <p class="eur">{eur(budget)}</p>}
             </div>
             <div class="progress" role="progressbar" aria-label="Regali presi" aria-valuemin={0} aria-valuemax={all.length} aria-valuenow={taken}>
@@ -135,16 +135,16 @@ export function editGift(g?: Gift, focusPaid = false) {
         <Field label="Cosa" id="gf-what">
           <input id="gf-what" name="what" class="input" required defaultValue={g?.item || ''} placeholder="Babbucce in pelle" autoComplete="off" />
         </Field>
-        <div class="grid2" style={{ marginTop: 16, gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
+        <div class="grid2" style={{ marginTop: '16px', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
           <Field label="Budget" id="gf-budget"><input id="gf-budget" name="budget" class="input" inputMode="decimal" defaultValue={g?.budget || ''} placeholder="DH" /></Field>
           <Field label="Chiesto" id="gf-asked"><input id="gf-asked" name="asked" class="input" inputMode="decimal" defaultValue={g?.asked || ''} placeholder="DH" /></Field>
           <Field label="Pagato" id="gf-paid"><input id="gf-paid" name="paid" class="input" inputMode="decimal" defaultValue={g?.paid || ''} placeholder="DH" data-autofocus={focusPaid || undefined} /></Field>
         </div>
-        <p class="field-hint" style={{ marginTop: 6 }}>Prezzi in dirham.</p>
+        <p class="field-hint" style={{ marginTop: '6px' }}>Prezzi in dirham.</p>
         <Field label="Note" id="gf-notes">
           <textarea id="gf-notes" name="notes" class="textarea" rows={2} defaultValue={g?.notes || ''} placeholder="Taglia, colore, negozio…" />
         </Field>
-        <div style={{ marginTop: 12 }}><Check name="taken" label="Preso" checked={!!g?.done} /></div>
+        <div style={{ marginTop: '12px' }}><Check name="taken" label="Preso" checked={!!g?.done} /></div>
       </SheetForm>
     )
   });

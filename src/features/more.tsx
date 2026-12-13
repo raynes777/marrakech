@@ -105,7 +105,7 @@ export function editTrip() {
         <Field label="Nome del viaggio" id="tr-title">
           <input id="tr-title" name="title" class="input" defaultValue={s.title} placeholder="Marrakech" autoComplete="off" />
         </Field>
-        <div class="grid2" style={{ marginTop: 16 }}>
+        <div class="grid2" style={{ marginTop: '16px' }}>
           <Field label="Partenza" id="tr-start"><input id="tr-start" name="start" type="date" class="input" defaultValue={s.start} data-autofocus /></Field>
           <Field label="Ritorno" id="tr-end"><input id="tr-end" name="end" type="date" class="input" defaultValue={s.end} /></Field>
         </div>
@@ -200,7 +200,7 @@ function PackPage() {
     <>
       <BackLink />
       <div class="page-head"><div><h1 class="page-title">Bagagli</h1><p class="page-sub">{done} di {list.length} pronti</p></div></div>
-      <form class="toolbar" onSubmit={add} style={{ marginBottom: 14 }}>
+      <form class="toolbar" onSubmit={add} style={{ marginBottom: '14px' }}>
         <label class="search" style={{ color: 'var(--inchiostro)' }}>
           <span class="visually-hidden">Nuova voce</span>
           <input ref={inputRef} class="search-input" placeholder="Aggiungi una voce tua" enterKeyHint="done" autoComplete="off" />
@@ -229,7 +229,7 @@ function PackPage() {
         );
       })}
       {done > 0 && (
-        <button type="button" class="btn btn-secondary btn-block" style={{ marginTop: 18 }} onClick={async () => {
+        <button type="button" class="btn btn-secondary btn-block" style={{ marginTop: '18px' }} onClick={async () => {
           for (const p of list) if (p.done) await save({ ...p, done: false });
           toast('Spunte tolte');
         }}>Togli tutte le spunte</button>
@@ -338,7 +338,7 @@ function DataPage() {
       <BackLink />
       <div class="page-head"><div><h1 class="page-title">Backup e dati</h1></div></div>
       <p class="prose">I dati stanno solo su questo telefono. Il backup è un unico file con tutto, documenti compresi: salvalo su Drive, iCloud o mandalo a te stesso.</p>
-      <div class="sheet-actions" style={{ flexDirection: 'column', marginTop: 16 }}>
+      <div class="sheet-actions" style={{ flexDirection: 'column', marginTop: '16px' }}>
         <button type="button" class="btn btn-primary btn-block" onClick={doBackup} disabled={!!busy}><Icon name="download" />{busy === 'backup' ? 'Preparo il backup…' : 'Salva un backup'}</button>
         <button type="button" class="btn btn-secondary btn-block" onClick={() => fileRef.current?.click()} disabled={!!busy}><Icon name="restore" />{busy === 'restore' ? 'Ripristino…' : 'Ripristina da un backup'}</button>
         <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) doRestore(f); }} />
@@ -348,17 +348,17 @@ function DataPage() {
       <div class="kv"><span>Usato dall’app</span><span>{info?.usage != null ? fmtSize(info.usage) : '—'}</span></div>
       <div class="kv"><span>Protezione dei dati</span><span>{info ? (info.persisted ? 'Attiva' : 'Non attiva') : '—'}</span></div>
       {info && !info.persisted && (<>
-        <p class="field-hint" style={{ marginTop: 8 }}>
+        <p class="field-hint" style={{ marginTop: '8px' }}>
           Senza protezione il browser può cancellare i dati se lo spazio finisce. Si attiva da sola dopo il primo documento; su iPhone serve installare l’app.
         </p>
-        <p style={{ marginTop: 10 }}>
+        <p style={{ marginTop: '10px' }}>
           <button type="button" class="btn btn-secondary btn-small" onClick={async () => { const ok = await requestPersist(); toast(ok ? 'Protezione attiva' : 'Il browser non l’ha concessa. Installa l’app e riprova.'); refresh(); }}>Attiva ora</button>
         </p>
       </>)}
 
       {mapBytes > 0 && (<>
-        <div class="kv"><span>Mappa offline</span><span>{fmtSize(mapBytes)}</span></div>
-        <p style={{ marginTop: 10 }}>
+        <div class="kv" style={{ marginTop: info && !info.persisted ? '16px' : undefined }}><span>Mappa offline</span><span>{fmtSize(mapBytes)}</span></div>
+        <p style={{ marginTop: '10px' }}>
           <button type="button" class="btn btn-secondary btn-small" onClick={async () => {
             const ok = await confirmSheet({ title: 'Togliere la mappa?', body: <p>Libera spazio sul telefono. I tuoi posti restano; per rivedere la mappa dovrai riscaricarla con internet.</p>, confirm: 'Togli la mappa' });
             if (!ok) return;
@@ -385,7 +385,7 @@ function InstallPage() {
       <BackLink />
       <div class="page-head"><div><h1 class="page-title">Installa</h1><p class="page-sub">{standalone ? 'Stai già usando l’app installata' : 'Si apre dalla schermata Home, anche offline'}</p></div></div>
       {installEvent.value && (
-        <button type="button" class="btn btn-primary btn-block" style={{ marginBottom: 18 }} onClick={promptInstall}><Icon name="import" />Installa l'app</button>
+        <button type="button" class="btn btn-primary btn-block" style={{ marginBottom: '18px' }} onClick={promptInstall}><Icon name="import" />Installa l'app</button>
       )}
       <h2 class="section-title">iPhone</h2>
       <div class="prose">

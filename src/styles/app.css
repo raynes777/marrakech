@@ -242,12 +242,14 @@ h1, h2, h3, p { margin: 0; }
 .day.is-today .day-wd { font-weight: 600; }
 .day[aria-pressed='true']:not(.is-today) { background: var(--inchiostro); border-color: var(--inchiostro); color: var(--calce); }
 .day[aria-pressed='true'].is-today { box-shadow: inset 0 0 0 2px var(--inchiostro); }
-.day-dot { position: absolute; bottom: 6px; width: 4px; height: 4px; border-radius: 2px; background: currentColor; opacity: 0.6; }
+.day:has(.day-dot) { padding-bottom: 6px; }
+.day-dot { position: absolute; bottom: 5px; width: 4px; height: 4px; border-radius: 2px; background: currentColor; opacity: 0.6; }
 
 .act-row { display: grid; grid-template-columns: 60px minmax(0, 1fr) 44px; align-items: start; gap: 4px; padding: 14px 0; border-top: 1px solid var(--filetto); }
 .act-row:last-child { border-bottom: 1px solid var(--filetto); }
 .act-time { font-family: var(--f-num); font-size: 22px; line-height: 1.15; }
 .act-time.is-empty { color: var(--grigio); font-size: 18px; }
+.act-end { display: block; margin-top: 3px; font-family: var(--f-ui); font-size: 14px; line-height: 1.3; color: var(--grigio); font-variant-numeric: tabular-nums; }
 .act-body { min-width: 0; border: 0; background: none; text-align: left; padding: 0; color: inherit; }
 .act-row, .gift-row { position: relative; }
 .act-row .act-body::after, .gift-row .act-body::after { content: ''; position: absolute; inset: 0; }
@@ -269,6 +271,7 @@ button.act-place { border: 0; background: none; padding: 0; font: inherit; font-
 .checkin-btn { width: 100%; gap: 8px; }
 .visit-row .visit-map { position: relative; z-index: 1; color: var(--majorelle); }
 .visit-row .act-time { color: var(--zellige); }
+.diary > .section-title { margin-top: 28px; }
 .diary-day { font-size: 14px; font-weight: 500; margin: 12px 0 2px; }
 .ci-status { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: 14px; color: var(--grigio); margin: 4px 0 12px; }
 .ci-status a { color: var(--majorelle); }

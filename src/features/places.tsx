@@ -306,7 +306,7 @@ function PlaceForm({ p, preset, close }: { p?: Place; preset?: Partial<Place>; c
         <Field label="Nome" id="pl-name">
           <input id="pl-name" name="name" class="input" required defaultValue={init.name || ''} placeholder="Jardin Majorelle" autoComplete="off" />
         </Field>
-        <div class="field" style={{ marginTop: 16 }}>
+        <div class="field" style={{ marginTop: '16px' }}>
           <span class="field-label" id="pl-cat">Categoria</span>
           <div class="seg" role="radiogroup" aria-labelledby="pl-cat">
             {CAT_IDS.map((c) => (
@@ -326,21 +326,21 @@ function PlaceForm({ p, preset, close }: { p?: Place; preset?: Partial<Place>; c
         <Field label="Note" id="pl-notes">
           <textarea id="pl-notes" name="notes" class="textarea" rows={2} defaultValue={init.notes || ''} placeholder="Orari, prezzi, cosa ordinare…" />
         </Field>
-        <div class="coords-line" style={{ marginTop: 16 }}>
+        <div class="coords-line" style={{ marginTop: '16px' }}>
           <Field label="Coordinate" id="pl-coords">
             <input id="pl-coords" name="coords" class="input" inputMode="decimal" autoComplete="off"
               defaultValue={init.lat != null && init.lng != null ? `${init.lat}, ${init.lng}` : ''} placeholder="31.6295, -7.9811" />
           </Field>
-          {!isNew && <button type="button" class="btn btn-secondary btn-small" onClick={useHere} disabled={locating} style={{ minHeight: 48 }}><Icon name="here" size={18} />Qui</button>}
+          {!isNew && <button type="button" class="btn btn-secondary btn-small" onClick={useHere} disabled={locating} style={{ minHeight: '48px' }}><Icon name="here" size={18} />Qui</button>}
         </div>
-        {!isNew && status && <p class={`paste-status${status.warn ? ' is-warn' : ''}`} role="status" style={{ marginTop: 8 }}>{status.msg}</p>}
+        {!isNew && status && <p class={`paste-status${status.warn ? ' is-warn' : ''}`} role="status" style={{ marginTop: '8px' }}>{status.msg}</p>}
         <Field label="Link di Google Maps" id="pl-link">
           <input id="pl-link" name="link" class="input" type="url" inputMode="url" defaultValue={init.link || ''} placeholder="https://maps.app.goo.gl/…" autoComplete="off" />
         </Field>
         <Field label="Sito o Instagram" id="pl-web" hint="Facoltativo. Il sito del posto o il post in cui l’avete trovato.">
           <input id="pl-web" name="web" class="input" type="text" inputMode="url" defaultValue={init.web || ''} placeholder="instagram.com/…" autoComplete="off" autoCapitalize="off" spellcheck={false} />
         </Field>
-        <div style={{ marginTop: 12 }}><Check name="visited" label="Visto" checked={!!init.visited} /></div>
+        <div style={{ marginTop: '12px' }}><Check name="visited" label="Visto" checked={!!init.visited} /></div>
       </SheetForm>
     </div>
   );
@@ -429,7 +429,7 @@ function ImportForm({ prefill, fromLink, close }: { prefill: string; fromLink: b
           placeholder="Incolla qui il messaggio, il link o il codice MRK1…"
           onInput={(e) => check((e.target as HTMLTextAreaElement).value)} />
       </Field>
-      {err && <p class="paste-status is-warn" role="alert" style={{ marginTop: 10 }}><Icon name="info" size={18} />{err}</p>}
+      {err && <p class="paste-status is-warn" role="alert" style={{ marginTop: '10px' }}><Icon name="info" size={18} />{err}</p>}
       {items && items.length > 0 && (
         <>
           <p class="section-title">{items.length === 1 ? '1 posto' : `${items.length} posti`}</p>
@@ -441,7 +441,7 @@ function ImportForm({ prefill, fromLink, close }: { prefill: string; fromLink: b
               </div></li>
             ))}
           </ul>
-          {items.length > 8 && <p class="fine" style={{ marginTop: 8 }}>e altri {items.length - 8}.</p>}
+          {items.length > 8 && <p class="fine" style={{ marginTop: '8px' }}>e altri {items.length - 8}.</p>}
         </>
       )}
       <div class="sheet-actions">

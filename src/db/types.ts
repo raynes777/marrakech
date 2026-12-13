@@ -38,6 +38,7 @@ export interface Plan extends Base {
   title: string;
   date?: string; // YYYY-MM-DD, vuota = da organizzare
   time?: string; // HH:MM
+  end?: string; // HH:MM, facoltativa; prima dell'inizio = finisce dopo mezzanotte
   placeId?: string;
   docIds?: string[]; // documenti collegati (biglietti, prenotazioni)
   notes?: string;
