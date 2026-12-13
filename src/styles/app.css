@@ -591,3 +591,5 @@ dialog.screen::backdrop { background: var(--inchiostro); }
 .help-other[open] summary { margin-bottom: 8px; }
 .listbar .grow { flex: 1; }
 .listbar .here-btn { gap: 6px; padding-inline: 12px; font-size: 14px; color: var(--inchiostro); }
+.fill-btn { margin-top: 4px; min-height: 44px; }
+.fill-btn + .paste-status { margin-top: 0; }

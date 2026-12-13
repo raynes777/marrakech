@@ -6,8 +6,9 @@ import { copyText, isIOS, isStandalone } from '../lib/device';
 import { fmtDistance } from '../lib/format';
 import { distance, getPosition, myPos } from '../lib/geo';
 import { helpIfDenied } from './lochelp';
+import { arabicAddress, findPlace, lookupAddresses } from '../lib/geocode';
 import { hereNow } from './herenow';
-import { parseCoords, parseMapsText, placeMapsUrl, walkUrl, webUrl } from '../lib/maps';
+import { parseCoords, parseMapsText, placeMapsUrl, walkUrl, webUrl, type Coords } from '../lib/maps';
 import { WebLink } from '../ui/WebLink';
 import { decodePlaces, encodePlaces, extractCode, shareCode, shareLink, type SharedPlace } from '../lib/share';
 import { Icon } from '../ui/Icon';
@@ -222,12 +223,47 @@ function rowMenu(p: Place) {
   });
 }
 
+/** Completa tutti i posti: posizione dal nome dove manca, indirizzi francese e arabo dove mancano. */
+async function fillAll() {
+  const todo = places.value.filter((p) => !hasCoords(p) || !p.address || !p.addressAr);
+  if (!todo.length) { toast('Tutti i posti hanno già posizione e indirizzi.'); return; }
+  if (!navigator.onLine) { toast('Serve la rete per cercare gli indirizzi.'); return; }
+  const ok = await confirmSheet({
+    title: 'Completare i posti?',
+    body: <p>{todo.length === 1 ? '1 posto' : `${todo.length} posti`} senza posizione o indirizzi. Li cerco su OpenStreetMap e riempio solo i campi vuoti. Ci vuole circa {Math.max(5, todo.length * 3)} secondi.</p>,
+    confirm: 'Completa'
+  });
+  if (!ok) return;
+  let n = 0, fixed = 0, located = 0;
+  for (const p of todo) {
+    toast(`Completo i posti: ${++n} di ${todo.length}…`);
+    try {
+      let c: Coords | null = hasCoords(p) ? { lat: p.lat!, lng: p.lng! } : null;
+      let arName: string | undefined;
+      const f = await findPlace(p.name, c).catch(() => null);
+      if (!c && f) { c = { lat: f.lat, lng: f.lng }; located++; }
+      if (f?.ar && c && distance(c, f) < 120) arName = f.ar;
+      if (!c) continue;
+      const a = !p.address || !p.addressAr ? await lookupAddresses(c) : {};
+      const cur = places.value.find((x) => x.id === p.id);
+      if (!cur) continue;
+      const next: Place = { ...cur, lat: hasCoords(cur) ? cur.lat : c.lat, lng: hasCoords(cur) ? cur.lng : c.lng,
+        address: cur.address || a.fr || '', addressAr: cur.addressAr || arabicAddress(arName, a.ar) || '' };
+      if (next.lat !== cur.lat || next.address !== (cur.address || '') || next.addressAr !== (cur.addressAr || '')) { await save<Place>(next); fixed++; }
+    } catch { /* un posto non trovato non ferma gli altri */ }
+  }
+  toast(fixed
+    ? `Completati ${fixed} di ${todo.length} posti${located ? `, ${located} con la posizione trovata dal nome: controllali sulla mappa` : ''}.`
+    : 'Non ho trovato niente da aggiungere.');
+}
+
 function placesMenu() {
   openSheet({
     title: 'I tuoi posti',
     render: (close) => (
       <ul class="menu menu-sheet">
         <li><button type="button" class="menu-item" onClick={() => { close(); openImport(); }}><Icon name="import" /><span class="grow">Importa<small>Incolla un codice o un link ricevuto</small></span></button></li>
+        <li><button type="button" class="menu-item" onClick={() => { close(); fillAll(); }}><Icon name="search" /><span class="grow">Completa posizioni e indirizzi<small>Da OpenStreetMap, solo dove mancano</small></span></button></li>
         <li><button type="button" class="menu-item" onClick={() => { close(); openShare(places.value); }}><Icon name="share" /><span class="grow">Condividi tutti<small>{places.value.length} posti, con link o codice</small></span></button></li>
       </ul>
     )
@@ -257,16 +293,83 @@ function PlaceForm({ p, preset, close }: { p?: Place; preset?: Partial<Place>; c
     if (el && (!onlyIfEmpty || !el.value.trim())) el.value = value;
   };
 
+  const getVal = (name: string) => formRef.current?.querySelector<HTMLInputElement>(`[name="${name}"]`)?.value.trim() || '';
+  const catTouched = useRef(false);
+  const setCat = (c: CatId) => { const el = formRef.current?.querySelector<HTMLInputElement>(`input[name="cat"][value="${c}"]`); if (el) el.checked = true; };
+  const [filling, setFilling] = useState(false);
+  const fillAbort = useRef<AbortController | null>(null);
+  const fillTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => { fillAbort.current?.abort(); clearTimeout(fillTimer.current); }, []);
+
+  // Completa da OpenStreetMap: posizione dal nome (se manca), poi indirizzi francese e arabo
+  // (solo nei campi vuoti: quello che hai scritto tu non si tocca).
+  const autoFill = async (quiet = false) => {
+    fillAbort.current?.abort();
+    const ac = new AbortController();
+    fillAbort.current = ac;
+    const name = getVal('name');
+    let c: Coords | null = parseCoords(getVal('coords'));
+    const said: string[] = [];
+    let arName: string | undefined;
+    setFilling(true);
+    try {
+      if (!c) {
+        if (!name) { if (!quiet) setStatus({ msg: 'Scrivi il nome del posto, poi riprova.', warn: true }); return; }
+        setStatus({ msg: `Cerco “${name}”…` });
+        const f = await findPlace(name, myPos.value, ac.signal);
+        if (ac.signal.aborted) return;
+        if (!f) { setStatus({ msg: `Non trovo “${name}” su OpenStreetMap. Se sei lì tocca “Qui”, oppure incolla le coordinate da Maps.`, warn: true }); return; }
+        c = { lat: f.lat, lng: f.lng };
+        arName = f.ar;
+        setField('coords', `${f.lat}, ${f.lng}`);
+        if (isNew && f.cat && !catTouched.current) setCat(f.cat);
+        said.push(`Posizione trovata: “${f.name}”${f.what ? `, ${f.what.toLowerCase()}` : ''}. Controlla che sia il posto giusto.`);
+      } else if (name) {
+        // Posizione già nota: prendo il nome arabo se il posto è nella copia sul telefono.
+        const f = await findPlace(name, c, ac.signal).catch(() => null);
+        if (f?.ar && distance(c, f) < 120) arName = f.ar;
+      }
+      const needFr = !getVal('address'), needAr = !getVal('addressAr');
+      if (needFr || needAr) {
+        if (!navigator.onLine) {
+          if (needAr && arName) { setField('addressAr', arName, true); said.push('Aggiunto il nome in arabo.'); }
+          said.push('Gli indirizzi li cerco quando torna la rete: tocca di nuovo “Trova posizione e indirizzi”.');
+        } else {
+          setStatus({ msg: [...said, 'Cerco gli indirizzi…'].join(' ') });
+          const a = await lookupAddresses(c, ac.signal);
+          if (ac.signal.aborted) return;
+          const ar = arabicAddress(arName, a.ar);
+          const added = [needFr && a.fr && 'francese', needAr && ar && 'arabo'].filter(Boolean);
+          if (needFr && a.fr) setField('address', a.fr, true);
+          if (needAr && ar) setField('addressAr', ar, true);
+          said.push(added.length ? `Indirizzo in ${added.join(' e ')} aggiunto: controllalo.` : 'Nessun indirizzo trovato per questo punto.');
+        }
+      } else if (!said.length && !quiet) said.push('Posizione e indirizzi ci sono già.');
+      if (said.length) setStatus({ msg: said.join(' ') });
+    } catch {
+      if (!ac.signal.aborted) setStatus({ msg: 'OpenStreetMap non risponde. Riprova tra poco.', warn: true });
+    } finally {
+      if (fillAbort.current === ac) setFilling(false);
+    }
+  };
+
   const applyPaste = (text: string) => {
+    clearTimeout(fillTimer.current);
     if (!text.trim()) { setStatus(null); return; }
     const r = parseMapsText(text);
     if (r.name) setField('name', r.name, !isNew);
+    if (r.address) setField('address', r.address, true);
     if (r.link) setField('link', r.link);
     if (r.coords) setField('coords', `${r.coords.lat}, ${r.coords.lng}`);
-    if (r.coords) setStatus({ msg: r.name ? 'Trovati nome e coordinate.' : 'Trovate le coordinate.' });
-    else if (r.shortLink) setStatus({ msg: `${r.name ? 'Trovato il nome. ' : 'Scrivi il nome qui sotto. '}Il link si apre in Maps ma non contiene la posizione. Per “Vicino a me”: in Maps tieni premuto sul posto, copia le coordinate e incollale qui.` });
-    else if (r.link || r.name) setStatus({ msg: 'Non ho trovato coordinate. Puoi salvarlo lo stesso o usare “Qui”.', warn: true });
-    else setStatus({ msg: 'Non riconosco questo testo. Incolla il link condiviso da Google Maps.', warn: true });
+    if (!r.name && !r.coords) {
+      setStatus(r.shortLink
+        ? { msg: 'Il link breve di Maps non contiene né il nome né la posizione. Scrivi il nome qui sotto e tocca “Trova posizione e indirizzi”.', warn: true }
+        : { msg: 'Non riconosco questo testo. Incolla quello che condivide Google Maps.', warn: true });
+      return;
+    }
+    setStatus({ msg: r.coords ? 'Trovate le coordinate.' : `Trovato il nome. Cerco la posizione…` });
+    // Aspetto che l'incolla sia finito, poi completo da solo.
+    fillTimer.current = setTimeout(() => autoFill(true), 500);
   };
 
   const useHere = async () => {
@@ -276,6 +379,7 @@ function PlaceForm({ p, preset, close }: { p?: Place; preset?: Partial<Place>; c
       setField('coords', `${c.lat}, ${c.lng}`);
       setStatus({ msg: 'Posizione attuale salvata nelle coordinate.' });
       formRef.current?.querySelector<HTMLInputElement>('[name="name"]')?.focus();
+      autoFill(true);
     } catch (e) { setStatus({ msg: (e as Error).message, warn: true }); helpIfDenied(e); }
     finally { setLocating(false); }
   };
@@ -338,9 +442,13 @@ function PlaceForm({ p, preset, close }: { p?: Place; preset?: Partial<Place>; c
         <Field label="Nome" id="pl-name">
           <input id="pl-name" name="name" class="input" required defaultValue={init.name || ''} placeholder="Jardin Majorelle" autoComplete="off" />
         </Field>
+        <button type="button" class="link-btn fill-btn" onClick={() => autoFill()} disabled={filling}>
+          <Icon name="search" size={18} stroke={2} />{filling ? 'Cerco…' : 'Trova posizione e indirizzi'}
+        </button>
+        {!isNew && status && <p class={`paste-status${status.warn ? ' is-warn' : ''}`} role="status"><Icon name={status.warn ? 'info' : 'check'} size={18} />{status.msg}</p>}
         <div class="field" style={{ marginTop: '16px' }}>
           <span class="field-label" id="pl-cat">Categoria</span>
-          <div class="seg" role="radiogroup" aria-labelledby="pl-cat">
+          <div class="seg" role="radiogroup" aria-labelledby="pl-cat" onChange={() => { catTouched.current = true; }}>
             {CAT_IDS.map((c) => (
               <label key={c}>
                 <input type="radio" name="cat" value={c} defaultChecked={(init.cat || 'vedere') === c} />
@@ -365,7 +473,7 @@ function PlaceForm({ p, preset, close }: { p?: Place; preset?: Partial<Place>; c
           </Field>
           {!isNew && <button type="button" class="btn btn-secondary btn-small" onClick={useHere} disabled={locating} style={{ minHeight: '48px' }}><Icon name="here" size={18} />Qui</button>}
         </div>
-        {!isNew && status && <p class={`paste-status${status.warn ? ' is-warn' : ''}`} role="status" style={{ marginTop: '8px' }}>{status.msg}</p>}
+
         <Field label="Link di Google Maps" id="pl-link">
           <input id="pl-link" name="link" class="input" type="url" inputMode="url" defaultValue={init.link || ''} placeholder="https://maps.app.goo.gl/…" autoComplete="off" />
         </Field>

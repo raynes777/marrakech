@@ -1,7 +1,7 @@
 // Lettura dei link e dei testi condivisi da Google Maps.
 
 export interface Coords { lat: number; lng: number }
-export interface ParsedMaps { name?: string; link?: string; coords?: Coords; shortLink?: boolean }
+export interface ParsedMaps { name?: string; address?: string; link?: string; coords?: Coords; shortLink?: boolean }
 
 const valid = (lat: number, lng: number) =>
   Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && !(lat === 0 && lng === 0);
@@ -42,8 +42,10 @@ export function parseMapsText(text: string): ParsedMaps {
   out.coords = parseCoords(raw) || undefined;
 
   // Nome: prima riga che non è un link, altrimenti /place/Nome+Del+Posto/ nel link.
-  const firstLine = raw.split(/\r?\n|\\n/).map((l) => l.trim()).find((l) => l && !/^https?:\/\//.test(l) && !parseOnlyCoords(l));
-  if (firstLine) out.name = firstLine.replace(/\s*https?:\/\/\S+/, '').trim();
+  const lines = raw.split(/\r?\n|\\n/).map((l) => l.replace(/\s*https?:\/\/\S+/, '').trim()).filter((l) => l && !parseOnlyCoords(l));
+  if (lines[0]) out.name = lines[0];
+  // Il testo condiviso da Maps a volte ha l'indirizzo sulla seconda riga: senza il paese, che è sempre lo stesso.
+  if (lines[1] && lines[1].length < 140) out.address = lines[1].replace(/,\s*(Maroc|Marocco|Morocco|Marruecos|المغرب)\s*$/i, '').trim();
   if (!out.name && out.link) {
     const m = out.link.match(/\/place\/([^/@?]+)/);
     if (m) {

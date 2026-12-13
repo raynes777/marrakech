@@ -20,6 +20,12 @@ Apri l'app una volta con la rete: da quel momento funziona anche in modalità ae
 
 I posti già presenti non si duplicano: vince la versione modificata più di recente.
 
+## Posizione e indirizzi in automatico
+
+Incolla in "Nuovo posto" quello che condivide Google Maps: l'app prende il nome e trova da sola la posizione (prima nella copia OpenStreetMap sul telefono, anche senza rete, poi online), la categoria e gli indirizzi in francese e in arabo. Il link breve di Maps (maps.app.goo.gl) non contiene la posizione e un'app senza server non può aprirlo: se incolli solo quello, scrivi il nome e tocca "Trova posizione e indirizzi". Riempie solo i campi vuoti; controlla sempre che il posto trovato sia quello giusto.
+
+Per i posti già salvati: Posti → ⋯ → Completa posizioni e indirizzi. Per cercarli, il nome del posto e le coordinate vanno a Photon e Nominatim, servizi pubblici di OpenStreetMap senza account.
+
 ## Sono qui
 
 In Posti tocca "Sono qui": l'app trova la posizione e propone i posti qui intorno, con la categoria già scelta. Tocca quello giusto, o scrivi il nome, e salva: il posto finisce tra i tuoi, con le coordinate. Quelli che hai già salvati lì vicino non vengono riproposti.

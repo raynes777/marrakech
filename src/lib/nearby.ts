@@ -5,7 +5,7 @@ import { distance } from './geo';
 import type { Coords } from './maps';
 import type { CatId } from '../db/types';
 
-export interface NearbyPoi { id: string; name: string; what?: string; cat: CatId; lat: number; lng: number; d: number }
+export interface NearbyPoi { id: string; name: string; what?: string; cat: CatId; ar?: string; lat: number; lng: number; d: number }
 
 const OVERPASS = 'https://overpass-api.de/api/interpreter';
 
@@ -82,7 +82,8 @@ function collect(c: Coords, radius: number, items: Array<{ id: string; tags: Rec
   for (const it of items) {
     const name = pickName(it.tags).trim();
     if (it.lat == null || it.lng == null || !name || !isPoi(it.tags)) continue;
-    const poi: NearbyPoi = { id: it.id, name, what: label(it.tags), cat: catOf(it.tags), lat: it.lat, lng: it.lng, d: distance(c, { lat: it.lat, lng: it.lng }) };
+    const ar = it.tags['name:ar'] || (ARABIC.test(it.tags.name || '') ? it.tags.name : '') || undefined;
+    const poi: NearbyPoi = { id: it.id, name, what: label(it.tags), cat: catOf(it.tags), ...(ar && ar !== name ? { ar } : {}), lat: it.lat, lng: it.lng, d: distance(c, { lat: it.lat, lng: it.lng }) };
     if (poi.d > radius) continue;
     const key = nameKey(name);
     const prev = seen.get(key);
@@ -115,7 +116,7 @@ async function overpass(c: Coords, radius: number, signal?: AbortSignal) {
 
 // Copia offline dei posti di Marrakech, Agafay ed Essaouira (npm run pois): si carica al primo "Sono qui"
 // e resta nella cache dell'app, quindi funziona anche senza rete.
-interface LocalData { v: number; at: string; boxes: Array<[number, number, number, number]>; types: string[]; p: Array<[number, number, number, string]> }
+interface LocalData { v: number; at: string; boxes: Array<[number, number, number, number]>; types: string[]; p: Array<[number, number, number, string, string?]> }
 let local: Promise<LocalData | null> | null = null;
 const loadLocal = () => (local ??= fetch(`${import.meta.env.BASE_URL}data/pois.json`)
   .then((r) => (r.ok ? r.json() as Promise<LocalData> : null))
@@ -135,11 +136,35 @@ async function fromLocal(c: Coords, radius: number) {
   while (lo < hi) { const m = (lo + hi) >> 1; if (d.p[m][0] < lat0 - dLat) lo = m + 1; else hi = m; }
   const items = [];
   for (let i = lo; i < d.p.length && d.p[i][0] <= lat0 + dLat; i++) {
-    const [la, ln, ti, name] = d.p[i];
+    const [la, ln, ti, name, ar] = d.p[i];
     const [k, v] = d.types[ti].split('=');
-    items.push({ id: `osm:local/${la},${ln}`, tags: { name, [k]: v }, lat: la / 1e5, lng: ln / 1e5 });
+    items.push({ id: `osm:local/${la},${ln}`, tags: { name, [k]: v, ...(ar ? { 'name:ar': ar } : {}) }, lat: la / 1e5, lng: ln / 1e5 });
   }
   return collect(c, radius, items);
+}
+
+/** Cerca un posto per nome nella copia sul telefono. Nome uguale (anche con grafie diverse)
+ *  prima, poi nome che contiene la ricerca; a parità, il più vicino a `near`. */
+export async function findLocalByName(q: string, near: Coords): Promise<NearbyPoi | null> {
+  const d = await loadLocal();
+  const query = q.trim();
+  if (!d || query.length < 3) return null;
+  const key = nameKey(query);
+  const flat = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const fq = flat(query);
+  let best: { score: number; dist: number; i: number } | null = null;
+  d.p.forEach(([la, ln, , name], i) => {
+    const fn = flat(name);
+    const score = nameKey(name) === key ? 3 : fq.length >= 5 && (fn.includes(fq) || (fn.length >= 6 && fq.includes(fn))) ? 2 : 0;
+    if (!score) return;
+    const dist = distance(near, { lat: la / 1e5, lng: ln / 1e5 });
+    if (!best || score > best.score || (score === best.score && dist < best.dist)) best = { score, dist, i };
+  });
+  if (!best) return null;
+  const [la, ln, ti, name, ar] = d.p[(best as { i: number }).i];
+  const [k, v] = d.types[ti].split('=');
+  const tags: Record<string, string> = { name, [k]: v };
+  return { id: `osm:local/${la},${ln}`, name, what: label(tags), cat: catOf(tags), ...(ar ? { ar } : {}), lat: la / 1e5, lng: ln / 1e5, d: (best as { dist: number }).dist };
 }
 
 export async function fetchNearby(c: Coords, radius: number, signal?: AbortSignal): Promise<{ list: NearbyPoi[]; offline: boolean }> {

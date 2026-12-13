@@ -8,6 +8,7 @@ import { fmtDistance } from '../lib/format';
 import { distance, GeoError, getPosition } from '../lib/geo';
 import type { Coords } from '../lib/maps';
 import { fetchNearby, nameKey, type NearbyPoi } from '../lib/nearby';
+import { arabicAddress, lookupAddresses } from '../lib/geocode';
 import { Field, SheetForm, readForm } from '../ui/fields';
 import { openSheet, toast } from '../ui/overlay';
 import { openLocationHelp } from './lochelp';
@@ -70,12 +71,24 @@ function HereNow({ close, onSaved }: { close: () => void; onSaved?: (id: string)
       const now = Date.now();
       const rec: Place = {
         id: uid(), kind: 'place', createdAt: now, updatedAt: now, name, cat,
-        lat: lat ?? null, lng: lng ?? null, notes: f.str('notes')
+        lat: lat ?? null, lng: lng ?? null, notes: f.str('notes'),
+        ...(picked?.ar ? { addressAr: picked.ar } : {})
       };
       await save<Place>(rec);
       close();
       toast(lat != null ? `“${name}” salvato nei posti` : `“${name}” salvato, senza posizione`);
       onSaved?.(rec.id);
+      // Indirizzi in francese e arabo, con la rete: arrivano dopo, senza far aspettare.
+      if (lat != null && lng != null && navigator.onLine) {
+        lookupAddresses({ lat, lng }).then(async (a) => {
+          const cur = places.value.find((x) => x.id === rec.id);
+          if (!cur) return;
+          const ar = arabicAddress(picked?.ar, a.ar);
+          if ((!cur.address && a.fr) || (cur.addressAr === (picked?.ar || '') && ar && ar !== cur.addressAr) || (!cur.addressAr && ar)) {
+            await save<Place>({ ...cur, address: cur.address || a.fr || '', addressAr: cur.addressAr && cur.addressAr !== (picked?.ar || '') ? cur.addressAr : ar || cur.addressAr || '' });
+          }
+        }).catch(() => { /* senza indirizzi: si completano dal modulo */ });
+      }
     }}>
       <GpsStatus gps={gps} pos={pos} retry={locate} />
 

@@ -63,10 +63,12 @@ for (const e of elements) {
   if (seen.has(key)) continue;
   seen.add(key);
   if (!typeIdx.has(type)) { typeIdx.set(type, types.length); types.push(type); }
-  rows.push([la, ln, typeIdx.get(type), name]);
+  // Nome arabo, utile da mostrare al tassista: name:ar, o name se è già in arabo.
+  const ar = (t['name:ar'] || (ARABIC.test(t.name || '') ? t.name : '') || '').trim();
+  rows.push(ar && ar !== name ? [la, ln, typeIdx.get(type), name, ar] : [la, ln, typeIdx.get(type), name]);
 }
 rows.sort((a, b) => a[0] - b[0]);
-const out = { v: 2, at: new Date().toISOString().slice(0, 10), boxes: BOXES, src: '© OpenStreetMap contributors, ODbL', types, p: rows };
+const out = { v: 3, at: new Date().toISOString().slice(0, 10), boxes: BOXES, src: '© OpenStreetMap contributors, ODbL', types, p: rows };
 mkdirSync(new URL('../public/data/', import.meta.url), { recursive: true });
 const file = new URL('../public/data/pois.json', import.meta.url);
 writeFileSync(file, JSON.stringify(out));
