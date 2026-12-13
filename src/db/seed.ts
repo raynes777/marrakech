@@ -65,6 +65,6 @@ export const SEED_RIAD = {
   lat: 31.617335,
   lng: -7.982847,
   link: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('Riad Alice Terrace & Spa, Rue de Berrima, Marrakech'),
-  placeNotes: 'Indirizzo e telefono da confermare con il riad: chiedi anche dove farvi lasciare dal taxi. Check-in 14:00–23:30, reception 24 ore.',
+  placeNotes: 'Check-in 14:00–23:30, reception 24 ore.',
   taxiNotes: ''
 };
