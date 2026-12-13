@@ -5,6 +5,7 @@ import { CATS, CAT_IDS, type CatId, type Place } from '../db/types';
 import { copyText, isIOS, isStandalone } from '../lib/device';
 import { fmtDistance } from '../lib/format';
 import { distance, getPosition, myPos } from '../lib/geo';
+import { helpIfDenied } from './lochelp';
 import { parseCoords, parseMapsText, placeMapsUrl, walkUrl, webUrl } from '../lib/maps';
 import { WebLink } from '../ui/WebLink';
 import { decodePlaces, encodePlaces, extractCode, shareCode, shareLink, type SharedPlace } from '../lib/share';
@@ -54,7 +55,7 @@ export function PlacesView() {
     if (nearMe.value) { nearMe.value = false; return; }
     setLocating(true);
     try { await getPosition(); nearMe.value = true; }
-    catch (e) { toast((e as Error).message); }
+    catch (e) { if (!helpIfDenied(e)) toast((e as Error).message); }
     finally { setLocating(false); }
   };
 
@@ -261,7 +262,7 @@ function PlaceForm({ p, preset, close }: { p?: Place; preset?: Partial<Place>; c
       setField('coords', `${c.lat}, ${c.lng}`);
       setStatus({ msg: 'Posizione attuale salvata nelle coordinate.' });
       formRef.current?.querySelector<HTMLInputElement>('[name="name"]')?.focus();
-    } catch (e) { setStatus({ msg: (e as Error).message, warn: true }); }
+    } catch (e) { setStatus({ msg: (e as Error).message, warn: true }); helpIfDenied(e); }
     finally { setLocating(false); }
   };
 

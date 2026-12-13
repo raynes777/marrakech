@@ -576,3 +576,11 @@ dialog.screen::backdrop { background: var(--inchiostro); }
 .map-progress p { font-size: 14px; color: var(--grigio); margin-top: 6px; font-variant-numeric: tabular-nums; }
 .map-wrap .maplibregl-ctrl-group button { width: 44px; height: 44px; }
 .map-wrap .maplibregl-ctrl-group button .maplibregl-ctrl-icon { background-size: 29px 29px; }
+
+/* Aiuto posizione */
+.help-h { font-size: 15px; font-weight: 600; margin: 18px 0 8px; }
+.help-steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 10px; font-size: 15px; line-height: 1.45; }
+.help-steps b { font-weight: 600; }
+.help-other { margin-top: 16px; border-top: 1px solid var(--filetto); }
+.help-other summary { min-height: 44px; display: flex; align-items: center; font-size: 15px; font-weight: 600; color: var(--majorelle); cursor: pointer; }
+.help-other[open] summary { margin-bottom: 8px; }

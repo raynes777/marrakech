@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { places, plans, remove, save, uid, visits } from '../db/store';
 import { CATS, type Visit } from '../db/types';
 import { fmtDistance, isoOf, pad, todayISO } from '../lib/format';
-import { distance, getPosition } from '../lib/geo';
+import { distance, GeoError, getPosition } from '../lib/geo';
+import { openLocationHelp } from './lochelp';
 import { mapsSearchUrl, placeMapsUrl, type Coords } from '../lib/maps';
 import { fetchNearby, nameKey, type NearbyPoi } from '../lib/nearby';
 import { Icon } from '../ui/Icon';
@@ -32,7 +33,7 @@ type Osm = { state: 'idle' | 'loading' | 'ok' | 'offline' | 'error'; list: Nearb
 function CheckIn({ close, onSaved }: { close: () => void; onSaved?: (day: string) => void }) {
   const at = useRef(Date.now()).current;
   const [pos, setPos] = useState<(Coords & { acc?: number }) | null>(null);
-  const [gps, setGps] = useState<{ state: 'locating' | 'ok' | 'error'; msg?: string }>({ state: 'locating' });
+  const [gps, setGps] = useState<{ state: 'locating' | 'ok' | 'error'; msg?: string; denied?: boolean }>({ state: 'locating' });
   const [osm, setOsm] = useState<Osm>({ state: 'idle', list: [] });
   const [choice, setChoice] = useState<string | null>(null);
   const [manual, setManual] = useState('');
@@ -41,7 +42,7 @@ function CheckIn({ close, onSaved }: { close: () => void; onSaved?: (day: string
   const locate = async () => {
     setGps({ state: 'locating' });
     try { const c = await getPosition(10000); setPos(c); setGps({ state: 'ok' }); loadNearby(c); }
-    catch (e) { setGps({ state: 'error', msg: (e as Error).message }); }
+    catch (e) { setGps({ state: 'error', msg: (e as Error).message, denied: e instanceof GeoError && e.denied }); }
   };
   const loadNearby = async (c: Coords & { acc?: number }) => {
     abort.current?.abort();
@@ -125,12 +126,15 @@ function CheckIn({ close, onSaved }: { close: () => void; onSaved?: (day: string
   );
 }
 
-function GpsStatus({ gps, pos, retry }: { gps: { state: string; msg?: string }; pos: (Coords & { acc?: number }) | null; retry: () => void }) {
+function GpsStatus({ gps, pos, retry }: { gps: { state: string; msg?: string; denied?: boolean }; pos: (Coords & { acc?: number }) | null; retry: () => void }) {
   if (gps.state === 'locating') return <p class="ci-status" role="status"><span class="ci-pulse" aria-hidden="true" />Cerco la posizione…</p>;
   if (gps.state === 'error') return (
     <div class="notice is-saffron" role="status">
       <div class="grow"><strong>Posizione non trovata</strong><p>{gps.msg} Puoi comunque scrivere dove sei qui sotto.</p>
-        <div class="notice-actions"><button type="button" class="btn btn-secondary btn-small" onClick={retry}>Riprova</button></div></div>
+        <div class="notice-actions">
+          {gps.denied && <button type="button" class="btn btn-primary btn-small" onClick={openLocationHelp}>Come attivarla</button>}
+          <button type="button" class="btn btn-secondary btn-small" onClick={retry}>Riprova</button>
+        </div></div>
     </div>
   );
   return pos?.acc && pos.acc > 100
