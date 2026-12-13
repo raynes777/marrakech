@@ -6,7 +6,7 @@ import { PACK_GROUPS } from '../db/seed';
 import { makeBackup, readBackup, restoreBackup } from '../lib/backup';
 import { isIOS, isStandalone } from '../lib/device';
 import { fmtRange, fmtSize, num, telHref } from '../lib/format';
-import { installEvent, promptInstall, requestPersist, storageInfo } from '../lib/pwa';
+import { BUILD_ID, checkForUpdate, installEvent, promptInstall, requestPersist, storageInfo } from '../lib/pwa';
 import { go, sub } from '../state';
 import { Icon } from '../ui/Icon';
 import { Field, SheetForm, readForm } from '../ui/fields';
@@ -51,8 +51,30 @@ function MoreMenu() {
           </li>
         ))}
       </ul>
-      <p class="fine">Versione {__APP_VERSION__}. I dati restano solo su questo telefono.</p>
+      <VersionRow />
+      <p class="fine">I dati restano solo su questo telefono.</p>
     </>
+  );
+}
+
+const buildLabel = () => {
+  const d = new Date(BUILD_ID);
+  return isNaN(d.getTime()) ? '' : d.toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+};
+
+function VersionRow() {
+  const [busy, setBusy] = useState(false);
+  return (
+    <div class="version-row">
+      <p>Versione {__APP_VERSION__}<small>Pubblicata il {buildLabel()}</small></p>
+      <button type="button" class="btn btn-secondary btn-small" disabled={busy} onClick={async () => {
+        setBusy(true);
+        const r = await checkForUpdate();
+        setBusy(false);
+        toast(r === 'new' ? 'C’è una versione nuova: tocca Aggiorna in alto.' : r === 'same' ? 'L’app è aggiornata.' : 'Senza rete non posso controllare.');
+        if (r === 'new') scrollTo({ top: 0, behavior: 'smooth' });
+      }}>{busy ? 'Controllo…' : 'Cerca aggiornamenti'}</button>
+    </div>
   );
 }
 

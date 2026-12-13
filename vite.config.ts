@@ -5,10 +5,12 @@ import { readFileSync } from 'node:fs';
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
 const BASE = '/marrakech/';
+// Identifica la build: l'app lo confronta con version.json sul sito per sapere se c'è una versione nuova.
+const BUILD_ID = new Date().toISOString();
 
 export default defineConfig({
   base: BASE,
-  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
+  define: { __APP_VERSION__: JSON.stringify(pkg.version), __BUILD_ID__: JSON.stringify(BUILD_ID) },
   build: {
     target: ['es2020', 'safari15'],
     chunkSizeWarningLimit: 1600,
@@ -16,6 +18,11 @@ export default defineConfig({
   },
   plugins: [
     preact(),
+    {
+      name: 'version-json',
+      // Fuori dalla precache: l'app lo chiede sempre alla rete.
+      generateBundle() { this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ build: BUILD_ID, version: pkg.version }) }); }
+    },
     VitePWA({
       strategies: 'injectManifest',
       srcDir: 'src',

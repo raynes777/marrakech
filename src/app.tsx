@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import { loadError, ready, settings } from './db/store';
 import { isIOS, isStandalone, online } from './lib/device';
 import { fmtRange } from './lib/format';
-import { applyUpdate, installEvent, promptInstall, updateReady } from './lib/pwa';
+import { applyUpdate, installEvent, promptInstall, updateAvailable, updating } from './lib/pwa';
 import { go, sub, tab, type Tab } from './state';
 import { Icon } from './ui/Icon';
-import { SheetHost, ToastHost, toast } from './ui/overlay';
+import { SheetHost, ToastHost } from './ui/overlay';
 import { DocsView } from './features/docs';
 import { GiftsView } from './features/gifts';
 import { MoreView } from './features/more';
@@ -22,10 +22,6 @@ const TABS: Array<{ id: Tab; label: string; icon: string }> = [
 ];
 
 export function App() {
-  useEffect(() => {
-    if (updateReady.value) toast('Nuova versione pronta', { action: { label: 'Aggiorna', fn: applyUpdate }, duration: 60000 });
-  }, [updateReady.value]);
-
   if (loadError.value) {
     return (
       <main class="page" style={{ paddingTop: 'calc(var(--safe-t) + 40px)' }}>
@@ -52,6 +48,7 @@ export function App() {
           <p class="offline-pill" role="status"><Icon name="offline" size={18} />Sei offline: tutto funziona lo stesso</p>
         )}
         <main class="page" id="main">
+          <UpdateBanner />
           <InstallBanner />
           {tab.value === 'places' && <PlacesView />}
           {tab.value === 'plan' && <PlanView />}
@@ -74,6 +71,25 @@ export function App() {
       <SheetHost />
       <ToastHost />
     </>
+  );
+}
+
+/** Resta finché non si aggiorna: chiudere e riaprire l'app su Android spesso non basta. */
+function UpdateBanner() {
+  if (!updateAvailable.value) return null;
+  return (
+    <div class="notice is-saffron update-banner" role="status">
+      <Icon name="download" />
+      <div class="grow">
+        <strong>C'è una versione nuova dell'app</strong>
+        <p>Aggiorna adesso: i tuoi dati restano dove sono.</p>
+        <div class="notice-actions">
+          <button type="button" class="btn btn-primary btn-small" disabled={updating.value} onClick={applyUpdate}>
+            {updating.value ? 'Aggiorno…' : 'Aggiorna'}
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 
