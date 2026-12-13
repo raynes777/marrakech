@@ -42,14 +42,32 @@ async function reverse(c: Coords, lang: 'fr' | 'ar', signal?: AbortSignal) {
   return (await res.json() as { address?: NomAddr }).address || {};
 }
 
-const parts = (a: NomAddr) => [a.road || a.pedestrian || a.footway, a.neighbourhood || a.quarter, a.suburb, a.city || a.town || a.village];
+const road = (a: NomAddr) => a.road || a.pedestrian || a.footway;
+const area = (a: NomAddr) => [a.neighbourhood || a.quarter, a.suburb, a.city || a.town || a.village];
 const uniq = (l: Array<string | undefined>) => l.filter((x, i): x is string => !!x && l.indexOf(x) === i);
 
-/** Indirizzi dalla posizione: francese ("Rue …, Kennaria, Medina, Marrakech") e arabo (solo le parti scritte in arabo). */
+// Tipo di strada in arabo, come sui cartelli bilingui marocchini; il nome resta in lettere latine.
+const ROAD_AR: Array<[RegExp, string]> = [
+  [/^(rue|r\.)\s+/i, 'زنقة '], [/^(avenue|av\.?)\s+/i, 'شارع '], [/^(boulevard|bd\.?)\s+/i, 'شارع '],
+  [/^place\s+/i, 'ساحة '], [/^derb\s+/i, 'درب '], [/^route\s+/i, 'طريق '], [/^impasse\s+/i, 'زقاق '], [/^rond-point\s+/i, 'مدار ']
+];
+const roadAr = (latin: string) => { for (const [re, ar] of ROAD_AR) if (re.test(latin)) return latin.replace(re, ar); return latin; };
+
+/** Indirizzi dalla posizione.
+ *  Francese: "179 Rue …, Guéliz, Marrakech". Arabo: le parti scritte in arabo quando OpenStreetMap le ha;
+ *  la strada c'è sempre (tipo in arabo, nome in lettere latine se manca quello arabo), così il tassista la trova. */
 export async function lookupAddresses(c: Coords, signal?: AbortSignal): Promise<{ fr?: string; ar?: string }> {
-  const fr = uniq(parts(await reverse(c, 'fr', signal))).join(', ');
-  const ar = uniq(parts(await reverse(c, 'ar', signal)).filter((x) => x && ARABIC.test(x))).join('، ');
-  return { fr: fr || undefined, ar: ar || undefined };
+  const f = await reverse(c, 'fr', signal);
+  const a = await reverse(c, 'ar', signal);
+  const num = f.house_number;
+  const frRoad = road(f);
+  const fr = uniq([frRoad && num ? `${num} ${frRoad}` : frRoad, ...area(f)]).join(', ');
+  const arRoadName = road(a) && ARABIC.test(road(a)!) ? road(a) : frRoad ? roadAr(frRoad) : undefined;
+  const arRoad = arRoadName && num ? `${num} ${arRoadName}` : arRoadName;
+  // Quartiere e città: in arabo se ci sono, altrimenti il nome latino (meglio di niente).
+  const arArea = area(a).map((x, i) => (x && ARABIC.test(x) ? x : area(f)[i]));
+  const ar = uniq([arRoad, ...arArea]).join('، ');
+  return { fr: fr || undefined, ar: ar && ARABIC.test(ar) ? ar : undefined };
 }
 
 /** Indirizzo arabo per il tassista: nome arabo del posto, se c'è, poi quartiere e città. */
