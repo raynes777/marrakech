@@ -30,6 +30,9 @@ export function PlanView() {
     return (
       <>
         <div class="page-head"><div><h1 class="page-title">Programma</h1></div></div>
+        <button type="button" class="btn btn-secondary checkin-btn" style={{ marginBottom: 16 }} onClick={() => checkIn()}>
+          <Icon name="here" size={20} stroke={2} />Sono qui
+        </button>
         <div class="empty">
           <h2>Imposta le date del viaggio</h2>
           <p>Con partenza e ritorno l'app crea i giorni del viaggio, e ogni giorno ha le sue attività.</p>
