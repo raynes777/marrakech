@@ -1,12 +1,17 @@
 import { signal } from '@preact/signals';
-import { places, plans, remove, save, settings, uid } from '../db/store';
-import type { Plan } from '../db/types';
+import { docs, places, plans, remove, save, settings, uid } from '../db/store';
+import { DOC_CATS, type Doc, type DocCat, type Plan } from '../db/types';
 import { dayDiff, fmtDayLong, fmtDayNum, fmtRange, fmtWeekdayShort, todayISO, tripDays } from '../lib/format';
 import { placeMapsUrl } from '../lib/maps';
 import { Icon } from '../ui/Icon';
 import { Check, Field, SheetForm, readForm } from '../ui/fields';
 import { confirmSheet, openSheet, toast } from '../ui/overlay';
+import { editDoc } from './docs';
 import { editTrip } from './more';
+import { openViewer } from './viewer';
+
+const DOC_ORDER = Object.keys(DOC_CATS) as DocCat[];
+const byDocCat = (a: Doc, b: Doc) => DOC_ORDER.indexOf(a.cat || 'altro') - DOC_ORDER.indexOf(b.cat || 'altro') || a.title.localeCompare(b.title, 'it');
 
 const picked = signal<string | null>(null); // giorno scelto, null = automatico
 
@@ -109,6 +114,8 @@ function Unscheduled({ list }: { list: Plan[] }) {
 
 function ActivityRow({ p }: { p: Plan }) {
   const place = p.placeId ? places.value.find((x) => x.id === p.placeId) : undefined;
+  // I documenti eliminati spariscono da soli: teniamo solo gli id che esistono ancora.
+  const linked = (p.docIds || []).map((id) => docs.value.find((d) => d.id === id)).filter((d): d is Doc => !!d);
   return (
     <div class={`act-row${p.done ? ' is-done' : ''}`}>
       <p class={`act-time${p.time ? '' : ' is-empty'}`}>{p.time ? p.time.replace(/^0/, '') : '—'}</p>
@@ -121,6 +128,11 @@ function ActivityRow({ p }: { p: Plan }) {
             <Icon name="pin" size={15} stroke={2} />{place.name} · Maps
           </a>
         )}
+        {linked.map((d) => (
+          <button key={d.id} type="button" class="act-place act-doc" aria-label={`Apri il documento “${d.title}”`} onClick={() => openViewer(d, () => editDoc(d))}>
+            <Icon name="doc" size={15} stroke={2} /><span>{d.title}</span>
+          </button>
+        ))}
         {p.notes && <p class="act-notes">{p.notes}</p>}
       </div>
       <button type="button" class="tick" aria-pressed={!!p.done} aria-label={p.done ? `Segna “${p.title}” come da fare` : `Segna “${p.title}” come fatto`}
@@ -136,6 +148,8 @@ export function editPlan(p?: Plan, day?: string) {
   const s = settings.value;
   const days = tripDays(s.start, s.end);
   const sortedPlaces = [...places.value].sort((a, b) => a.name.localeCompare(b.name, 'it'));
+  const sortedDocs = [...docs.value].sort(byDocCat);
+  const linkedIds = new Set(p?.docIds || []);
   const date = p ? p.date || '' : day ?? '';
   openSheet({
     title: isNew ? 'Nuova attività' : 'Modifica attività',
@@ -154,7 +168,7 @@ export function editPlan(p?: Plan, day?: string) {
           const now = Date.now();
           await save<Plan>({
             id: p?.id || uid(), kind: 'plan', createdAt: p?.createdAt || now, updatedAt: now,
-            title: f.str('title'), date: f.str('date'), time: f.str('time'), placeId: f.str('placeId'), notes: f.str('notes'), done: f.bool('done')
+            title: f.str('title'), date: f.str('date'), time: f.str('time'), placeId: f.str('placeId'), docIds: f.all('docIds'), notes: f.str('notes'), done: f.bool('done')
           });
           close();
           toast(isNew ? 'Attività salvata' : 'Modifiche salvate');
@@ -185,8 +199,25 @@ export function editPlan(p?: Plan, day?: string) {
             {sortedPlaces.map((x) => <option key={x.id} value={x.id} selected={x.id === p?.placeId}>{x.name}</option>)}
           </select>
         </Field>
+        {sortedDocs.length ? (
+          <fieldset class="field">
+            <legend class="field-label">Documenti</legend>
+            <div class="doc-checks">
+              {sortedDocs.map((d) => (
+                <Check key={d.id} name="docIds" value={d.id} checked={linkedIds.has(d.id)}
+                  label={<span class="doc-check-text"><span>{d.title}</span><span class="field-hint">{DOC_CATS[d.cat || 'altro']}</span></span>} />
+              ))}
+            </div>
+            <p class="field-hint">Quelli scelti si aprono con un tocco dal programma.</p>
+          </fieldset>
+        ) : (
+          <div class="field">
+            <p class="field-label">Documenti</p>
+            <p class="field-hint">Carica biglietti e prenotazioni in Documenti per collegarli qui.</p>
+          </div>
+        )}
         <Field label="Note" id="pl-notes">
-          <textarea id="pl-notes" name="notes" class="textarea" rows={2} defaultValue={p?.notes || ''} placeholder="Biglietti, orari, con chi…" />
+          <textarea id="pl-notes" name="notes" class="textarea" rows={2} defaultValue={p?.notes || ''} placeholder="Orari, con chi, cosa portare…" />
         </Field>
         {!isNew && <div style={{ marginTop: 12 }}><Check name="done" label="Fatto" checked={!!p?.done} /></div>}
       </SheetForm>

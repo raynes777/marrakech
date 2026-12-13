@@ -5,6 +5,7 @@ export function readForm(form: HTMLFormElement) {
   const fd = new FormData(form);
   return {
     str: (name: string) => String(fd.get(name) ?? '').trim(),
+    all: (name: string) => fd.getAll(name).map(String),
     bool: (name: string) => fd.get(name) === 'on'
   };
 }
@@ -19,10 +20,10 @@ export function Field({ label, hint, children, id }: { label: string; hint?: Com
   );
 }
 
-export function Check({ name, label, checked }: { name: string; label: string; checked?: boolean }) {
+export function Check({ name, label, checked, value }: { name: string; label: ComponentChildren; checked?: boolean; value?: string }) {
   return (
     <label class="check-row">
-      <input type="checkbox" name={name} defaultChecked={checked} class="check-input" />
+      <input type="checkbox" name={name} value={value} defaultChecked={checked} class="check-input" />
       <span class="check-box" aria-hidden="true">
         <svg viewBox="0 0 24 24" width="16" height="16"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
       </span>

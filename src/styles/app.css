@@ -258,6 +258,10 @@ h1, h2, h3, p { margin: 0; }
 .act-row.is-done .act-title { text-decoration: line-through; text-decoration-thickness: 1px; color: var(--grigio); }
 .act-row.is-done .act-time { color: var(--grigio); }
 .act-place { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; font-size: 14px; color: var(--majorelle); text-decoration: none; }
+button.act-place { border: 0; background: none; padding: 0; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.act-doc { display: flex; width: fit-content; max-width: 100%; }
+.act-doc > span { overflow-wrap: anywhere; }
+.act-doc:focus-visible { outline: 3px solid var(--majorelle); outline-offset: 2px; border-radius: 4px; }
 .act-notes { font-size: 14px; color: var(--grigio); white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* Spunta tonda con segno disegnato */
@@ -334,6 +338,11 @@ h1, h2, h3, p { margin: 0; }
 /* ---------------- Moduli ---------------- */
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field + .field, .field + .check-row, .check-row + .field, .grid2 + .field, .field + .grid2 { margin-top: 16px; }
+fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
+fieldset.field > legend { padding: 0; margin-bottom: 6px; }
+.doc-checks { display: flex; flex-direction: column; }
+.doc-check-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; padding: 6px 0; }
+.doc-check-text > span:first-child { overflow-wrap: anywhere; }
 .field-label { font-size: 14px; font-weight: 500; color: var(--inchiostro); }
 .field-hint { font-size: 13px; color: var(--grigio); }
 .input, .select, .textarea {
